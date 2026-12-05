@@ -1,0 +1,19 @@
+name: FinMan Hourly Subscription Cron
+
+on:
+  schedule:
+    # Runs every hour at minute 5 (UTC)
+    - cron: '5 * * * *'
+  workflow_dispatch: # Allows manual trigger from GitHub UI
+
+jobs:
+  run-cron:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Subscription Processing
+        run: |
+          curl -X POST "${{ secrets.APP_URL }}/api/internal/cron/process-subscriptions" \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            -H "Content-Type: application/json" \
+            --fail --show-error
+

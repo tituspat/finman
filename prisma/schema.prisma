@@ -1,0 +1,303 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum AccountType {
+  CASH
+  BANK
+  EWALLET
+  CREDIT_CARD
+  PAYLATER
+  LOAN
+}
+
+enum AccountClass {
+  ASSET
+  LIABILITY
+}
+
+enum CategoryKind {
+  INCOME
+  EXPENSE
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+  TRANSFER
+  ADJUSTMENT
+}
+
+enum TransactionDirection {
+  IN
+  OUT
+}
+
+enum TransactionSource {
+  MANUAL
+  SUBSCRIPTION
+  SYSTEM
+}
+
+enum ScheduleType {
+  MONTHLY_DATE
+  MONTHLY_WEEKDAY
+  WEEKLY
+  YEARLY
+}
+
+enum EndType {
+  NEVER
+  ON_DATE
+  AFTER_COUNT
+}
+
+enum SubscriptionMode {
+  AUTO
+  CONFIRM
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+enum RunStatus {
+  PENDING_CONFIRMATION
+  POSTED
+  SKIPPED
+  FAILED
+}
+
+enum InstallmentStatus {
+  ACTIVE
+  PAID_OFF
+  CANCELLED
+}
+
+enum BudgetGroup {
+  NEEDS
+  WANTS
+  SAVINGS_DEBT
+}
+
+model User {
+  id            String         @id @default(uuid()) @db.Uuid
+  name          String         @db.VarChar(100)
+  email         String         @unique @db.VarChar(255)
+  passwordHash  String?        @map("password_hash") @db.VarChar(255)
+  timezone      String         @default("Asia/Jakarta") @db.VarChar(50)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+
+  accounts      Account[]
+  categories    Category[]
+  transactions  Transaction[]
+  subscriptions Subscription[]
+  installments  Installment[]
+  allocations   Allocation[]
+  notifications Notification[]
+
+  @@map("users")
+}
+
+model Account {
+  id                 String       @id @default(uuid()) @db.Uuid
+  userId             String       @map("user_id") @db.Uuid
+  name               String       @db.VarChar(50)
+  type               AccountType
+  accountClass       AccountClass @map("account_class")
+  institution        String?      @db.VarChar(50)
+  creditLimit        BigInt?      @default(0) @map("credit_limit")
+  statementDay       Int?         @map("statement_day")
+  dueDay             Int?         @map("due_day")
+  dueReminderDays    Int?         @default(3) @map("due_reminder_days")
+  currentBalance     BigInt       @default(0) @map("current_balance")
+  includeInNetWorth  Boolean      @default(true) @map("include_in_net_worth")
+  color              String?      @db.VarChar(20)
+  icon               String?      @db.VarChar(50)
+  sortOrder          Int          @default(0) @map("sort_order")
+  archivedAt         DateTime?    @map("archived_at") @db.Timestamptz
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceTransactions Transaction[] @relation("SourceAccount")
+  targetTransactions Transaction[] @relation("TargetAccount")
+  subscriptions      Subscription[]
+  installments       Installment[]
+
+  @@index([userId, archivedAt])
+  @@map("accounts")
+}
+
+model Category {
+  id         String       @id @default(uuid()) @db.Uuid
+  userId     String       @map("user_id") @db.Uuid
+  name       String       @db.VarChar(50)
+  kind       CategoryKind
+  icon       String?      @db.VarChar(50)
+  color      String?      @db.VarChar(20)
+  isSystem   Boolean      @default(false) @map("is_system")
+  archivedAt DateTime?    @map("archived_at") @db.Timestamptz
+  createdAt  DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions  Transaction[]
+  subscriptions Subscription[]
+  installments  Installment[]
+  allocations   Allocation[]
+
+  @@index([userId, kind, archivedAt])
+  @@map("categories")
+}
+
+model Transaction {
+  id                  String                @id @default(uuid()) @db.Uuid
+  userId              String                @map("user_id") @db.Uuid
+  type                TransactionType
+  direction           TransactionDirection?
+  amount              BigInt                // Selalu positif (> 0)
+  accountId           String                @map("account_id") @db.Uuid
+  toAccountId         String?               @map("to_account_id") @db.Uuid
+  categoryId          String?               @map("category_id") @db.Uuid
+  occurredAt          DateTime              @map("occurred_at") @db.Timestamptz
+  note                String?               @db.VarChar(255)
+  source              TransactionSource     @default(MANUAL)
+  subscriptionId      String?               @map("subscription_id") @db.Uuid
+  linkedTransactionId String?               @map("linked_transaction_id") @db.Uuid
+  deletedAt           DateTime?             @map("deleted_at") @db.Timestamptz
+  createdAt           DateTime              @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt           DateTime              @updatedAt @map("updated_at") @db.Timestamptz
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account         Account          @relation("SourceAccount", fields: [accountId], references: [id])
+  toAccount       Account?         @relation("TargetAccount", fields: [toAccountId], references: [id])
+  category        Category?        @relation(fields: [categoryId], references: [id])
+  subscription    Subscription?    @relation(fields: [subscriptionId], references: [id])
+  subscriptionRun SubscriptionRun?
+
+  @@index([userId, occurredAt(sort: Desc)])
+  @@index([accountId])
+  @@index([toAccountId])
+  @@map("transactions")
+}
+
+model Installment {
+  id             String            @id @default(uuid()) @db.Uuid
+  userId         String            @map("user_id") @db.Uuid
+  accountId      String            @map("account_id") @db.Uuid
+  categoryId     String            @map("category_id") @db.Uuid
+  name           String            @db.VarChar(100)
+  totalPrincipal BigInt            @map("total_principal")
+  tenorMonths    Int               @map("tenor_months")
+  monthlyAmount  BigInt            @map("monthly_amount")
+  monthlyFee     BigInt            @default(0) @map("monthly_fee")
+  startMonth     String            @map("start_month") @db.VarChar(7) // Format YYYY-MM
+  currentTenor   Int               @default(1) @map("current_tenor")
+  status         InstallmentStatus @default(ACTIVE)
+  note           String?           @db.VarChar(255)
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account        Account           @relation(fields: [accountId], references: [id])
+  category       Category          @relation(fields: [categoryId], references: [id])
+
+  @@index([userId, status])
+  @@map("installments")
+}
+
+model Allocation {
+  id          String       @id @default(uuid()) @db.Uuid
+  userId      String       @map("user_id") @db.Uuid
+  categoryId  String       @map("category_id") @db.Uuid
+  targetMonth String       @map("target_month") @db.VarChar(7) // Format YYYY-MM
+  amount      BigInt
+  budgetGroup BudgetGroup? @default(NEEDS) @map("budget_group")
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category    Category     @relation(fields: [categoryId], references: [id])
+
+  @@unique([userId, categoryId, targetMonth])
+  @@index([userId, targetMonth])
+  @@map("allocations")
+}
+
+model Subscription {
+  id                 String             @id @default(uuid()) @db.Uuid
+  userId             String             @map("user_id") @db.Uuid
+  name               String             @db.VarChar(100)
+  amount             BigInt
+  accountId          String             @map("account_id") @db.Uuid
+  categoryId         String             @map("category_id") @db.Uuid
+  scheduleType       ScheduleType       @map("schedule_type")
+  interval           Int                @default(1)
+  dayOfMonth         Int?               @map("day_of_month")
+  weekOfMonth        Int?               @map("week_of_month")
+  weekdays           String?            @db.VarChar(50) // Comma-separated: "1,4" (1=Monday)
+  month              Int?               // 1-12 untuk YEARLY
+  startDate          DateTime           @map("start_date") @db.Date
+  endType            EndType            @default(NEVER) @map("end_type")
+  endDate            DateTime?          @map("end_date") @db.Date
+  maxOccurrences     Int?               @map("max_occurrences")
+  occurrencesCount   Int                @default(0) @map("occurrences_count")
+  mode               SubscriptionMode   @default(AUTO)
+  reminderDaysBefore Int                @default(1) @map("reminder_days_before")
+  nextRunDate        DateTime           @map("next_run_date") @db.Date
+  status             SubscriptionStatus @default(ACTIVE)
+  createdAt          DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt          DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account      Account           @relation(fields: [accountId], references: [id])
+  category     Category          @relation(fields: [categoryId], references: [id])
+  runs         SubscriptionRun[]
+  transactions Transaction[]
+
+  @@index([status, nextRunDate])
+  @@map("subscriptions")
+}
+
+model SubscriptionRun {
+  id             String    @id @default(uuid()) @db.Uuid
+  subscriptionId String    @map("subscription_id") @db.Uuid
+  scheduledDate  DateTime  @map("scheduled_date") @db.Date
+  status         RunStatus @default(PENDING_CONFIRMATION)
+  transactionId  String?   @unique @map("transaction_id") @db.Uuid
+  executedAt     DateTime? @map("executed_at") @db.Timestamptz
+  errorMessage   String?   @map("error_message") @db.Text
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  transaction  Transaction? @relation(fields: [transactionId], references: [id])
+
+  @@unique([subscriptionId, scheduledDate])
+  @@map("subscription_runs")
+}
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  type      String    @db.VarChar(50)
+  title     String    @db.VarChar(150)
+  body      String    @db.Text
+  refType   String?   @map("ref_type") @db.VarChar(50)
+  refId     String?   @map("ref_id") @db.Uuid
+  readAt    DateTime? @map("read_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
