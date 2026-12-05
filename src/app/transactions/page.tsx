@@ -5,6 +5,7 @@ import TransactionsView from "@/components/transactions/TransactionsView";
 import { startOfMonth, endOfMonth } from "date-fns";
 import { TransactionType } from "@prisma/client";
 
+export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 const PAGE_SIZE = 20;

@@ -2,12 +2,13 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Landmark, Smartphone, Banknote, CreditCard, Repeat, Check, ArrowRight, Sparkles } from "lucide-react";
+import { Landmark, Smartphone, Banknote, CreditCard, Repeat, Check, ArrowRight, Sparkles, AlertCircle } from "lucide-react";
 
 export default function OnboardingPage() {
   const router = useRouter();
   const [step, setStep] = useState<number>(1);
   const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
 
   // Step 1: Asset Wallet
   const [walletType, setWalletType] = useState<string>("BANK");
@@ -34,8 +35,9 @@ export default function OnboardingPage() {
   const handleStep1Submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setError(null);
     try {
-      await fetch("/api/accounts", {
+      const res = await fetch("/api/accounts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -44,9 +46,14 @@ export default function OnboardingPage() {
           initialBalance: walletBalance ? parseFloat(walletBalance.replace(/\D/g, "")) : 0,
         }),
       });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "Gagal menyimpan akun wallet");
+      }
       setStep(2);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setError(err?.message || "Gagal menyimpan akun wallet");
     } finally {
       setLoading(false);
     }
@@ -54,10 +61,11 @@ export default function OnboardingPage() {
 
   const handleStep2Submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
     if (creditName.trim()) {
       setLoading(true);
       try {
-        await fetch("/api/accounts", {
+        const res = await fetch("/api/accounts", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -67,8 +75,15 @@ export default function OnboardingPage() {
             initialBalance: creditOutstanding ? parseFloat(creditOutstanding.replace(/\D/g, "")) : 0,
           }),
         });
-      } catch (err) {
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+          throw new Error(json.error || "Gagal menyimpan akun kredit");
+        }
+      } catch (err: any) {
         console.error(err);
+        setError(err?.message || "Gagal menyimpan akun kredit");
+        setLoading(false);
+        return;
       } finally {
         setLoading(false);
       }
@@ -77,12 +92,17 @@ export default function OnboardingPage() {
   };
 
   const handleFinish = () => {
-    router.push("/");
-    router.refresh();
+    window.location.assign("/");
   };
 
   return (
     <div className="py-4 space-y-5">
+      {error && (
+        <div className="flex items-start gap-2 p-3 bg-rose-500/10 border border-rose-500/30 rounded-2xl text-xs text-rose-300">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>{error}</span>
+        </div>
+      )}
       {/* Step Indicator */}
       <div className="space-y-2">
         <div className="flex items-center justify-between text-xs text-zinc-400">

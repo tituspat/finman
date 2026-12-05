@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { AnalyticsService } from "@/services/analyticsService";
 import AnalyticsView from "@/components/analytics/AnalyticsView";
 
+export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 interface AnalyticsPageProps {

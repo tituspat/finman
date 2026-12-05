@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(
   request: Request,
@@ -77,6 +80,11 @@ export async function PATCH(
       data: dataToUpdate,
     });
 
+    revalidatePath("/");
+    revalidatePath("/accounts");
+    revalidatePath(`/accounts/${params.id}`);
+    revalidatePath("/debts");
+
     return NextResponse.json({
       success: true,
       data: {
@@ -128,6 +136,11 @@ export async function DELETE(
       where: { id: params.id },
       data: { archivedAt: new Date() },
     });
+
+    revalidatePath("/");
+    revalidatePath("/accounts");
+    revalidatePath(`/accounts/${params.id}`);
+    revalidatePath("/debts");
 
     return NextResponse.json({ success: true, message: "Akun berhasil diarsipkan", data: archived.id });
   } catch (error: any) {

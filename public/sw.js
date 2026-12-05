@@ -1,6 +1,6 @@
-// FinMan Service Worker — Basic offline app shell cache & background sync ready
-const CACHE_NAME = "finman-v1";
-const ASSETS_TO_CACHE = ["/", "/manifest.json"];
+// FinMan Service Worker — Static manifest/icon cache only (never caches dynamic API or auth HTML)
+const CACHE_NAME = "finman-v2";
+const ASSETS_TO_CACHE = ["/manifest.json", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -28,14 +28,12 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
+
+  // Jangan pernah intercept API, halaman dinamis, atau aset internal Next.js
+  if (!ASSETS_TO_CACHE.includes(url.pathname)) return;
 
   event.respondWith(
-    fetch(event.request).catch(() => {
-      return caches.match(event.request).then((cachedResponse) => {
-        if (cachedResponse) return cachedResponse;
-        return caches.match("/");
-      });
-    })
+    fetch(event.request).catch(() => caches.match(event.request))
   );
 });
-

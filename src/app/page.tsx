@@ -11,6 +11,7 @@ import { AnalyticsService } from "@/services/analyticsService";
 import Link from "next/link";
 import { ArrowUpRight, ArrowDownLeft, ChevronRight, Plus, Sparkles } from "lucide-react";
 
+export const dynamic = "force-dynamic";
 export const revalidate = 0; // Dynamic server component
 
 export default async function DashboardPage() {

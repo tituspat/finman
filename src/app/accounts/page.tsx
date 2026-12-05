@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import AccountsList from "@/components/accounts/AccountsList";
 
+export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function AccountsPage() {

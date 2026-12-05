@@ -99,8 +99,8 @@ export default function NewAccountPage() {
         throw new Error(json.error || "Gagal membuat akun");
       }
 
-      router.push("/accounts");
-      router.refresh();
+      // Gunakan navigasi penuh agar daftar akun di /accounts selalu 100% fresh dari database
+      window.location.assign("/accounts");
     } catch (err: any) {
       setError(err?.message || "Terjadi kesalahan");
     } finally {
@@ -408,9 +408,11 @@ export default function NewAccountPage() {
         <button
           type="submit"
           disabled={loading}
-          className={`w-full py-3.5 rounded-2xl font-bold text-sm text-black transition-all shadow-xl flex items-center justify-center gap-2 ${
+          className={`w-full py-3.5 rounded-2xl font-bold text-sm transition-all shadow-xl flex items-center justify-center gap-2 ${
             accountCategory === "ASSET"
-              ? "bg-emerald-500 hover:bg-emerald-400"
+              ? "bg-emerald-500 hover:bg-emerald-400 text-black"
+              : accountCategory === "INVESTMENT"
+              ? "bg-amber-500 hover:bg-amber-400 text-black"
               : "bg-rose-500 hover:bg-rose-400 text-white"
           } ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
         >
