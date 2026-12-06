@@ -1,9 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Bell, User, LogOut, Sparkles, ChevronDown, Compass, Mail } from "lucide-react";
+import { Bell, ChevronDown, Compass, Mail, Sparkles } from "lucide-react";
 import { format } from "date-fns";
 import { id } from "date-fns/locale";
 import NotificationDrawer, { NotificationItem } from "./NotificationDrawer";
@@ -16,7 +15,6 @@ interface AuthUser {
 }
 
 export default function Header() {
-  const router = useRouter();
   const todayFormatted = format(new Date(), "EEEE, d MMMM yyyy", { locale: id });
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -33,11 +31,9 @@ export default function Header() {
       const json = await res.json();
       if (json.success && json.user) {
         setUser(json.user);
-      } else {
-        setUser(null);
       }
     } catch (err) {
-      console.error("Error fetching auth user:", err);
+      console.error("Error fetching profile:", err);
     }
   };
 
@@ -72,18 +68,6 @@ export default function Header() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const handleLogout = async () => {
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-      setUser(null);
-      setIsMenuOpen(false);
-      router.push("/login");
-      router.refresh();
-    } catch (err) {
-      console.error("Logout error:", err);
-    }
-  };
-
   const initials = user?.name
     ? user.name
         .split(" ")
@@ -103,7 +87,7 @@ export default function Header() {
             </div>
             <span className="font-bold text-base tracking-tight text-white">FinMan</span>
             <span className="text-[10px] bg-emerald-500/10 text-emerald-400 font-medium px-1.5 py-0.5 rounded border border-emerald-500/20">
-              PRO
+              PERSONAL
             </span>
           </div>
           <p className="text-[11px] text-zinc-400 capitalize">{todayFormatted}</p>
@@ -137,34 +121,29 @@ export default function Header() {
             )}
           </button>
 
-          {/* User Profile dropdown */}
+          {/* Quick Menu dropdown (Single-Owner) */}
           <div className="relative" ref={menuRef}>
-            {user ? (
-              <button
-                type="button"
-                onClick={() => setIsMenuOpen(!isMenuOpen)}
-                className="flex items-center gap-1.5 p-1 pl-1.5 rounded-full bg-zinc-900 border border-zinc-800 hover:border-zinc-700 transition-colors"
-              >
-                <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-400 text-black font-bold text-xs flex items-center justify-center">
-                  {initials}
-                </div>
-                <ChevronDown className="w-3.5 h-3.5 text-zinc-400 mr-1" />
-              </button>
-            ) : (
-              <Link
-                href="/login"
-                className="text-xs font-semibold px-3 py-1.5 rounded-xl bg-emerald-500 text-black hover:opacity-95 transition-opacity"
-              >
-                Masuk
-              </Link>
-            )}
+            <button
+              type="button"
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              aria-label="Menu Cepat"
+              className="flex items-center gap-1.5 p-1 pl-1.5 rounded-full bg-zinc-900 border border-zinc-800 hover:border-zinc-700 transition-colors"
+            >
+              <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-emerald-600 to-teal-400 text-black font-bold text-xs flex items-center justify-center">
+                {initials}
+              </div>
+              <ChevronDown className="w-3.5 h-3.5 text-zinc-400 mr-1" />
+            </button>
 
-            {/* Menu Popover */}
-            {isMenuOpen && user && (
+            {isMenuOpen && (
               <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-zinc-900/95 backdrop-blur-xl border border-zinc-800 shadow-2xl p-2 z-50 animate-in fade-in slide-in-from-top-2">
                 <div className="px-3 py-2 border-b border-zinc-800/80 mb-1">
-                  <p className="text-xs font-bold text-white truncate">{user.name}</p>
-                  <p className="text-[11px] text-zinc-400 truncate">{user.email}</p>
+                  <p className="text-xs font-bold text-white truncate">
+                    {user?.name || "Owner FinMan"}
+                  </p>
+                  <p className="text-[11px] text-zinc-400 truncate">
+                    Mode Pribadi (Tanpa Login)
+                  </p>
                 </div>
 
                 <div className="space-y-0.5">
@@ -178,6 +157,15 @@ export default function Header() {
                   </Link>
 
                   <Link
+                    href="/analytics#ai-advisor"
+                    onClick={() => setIsMenuOpen(false)}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-indigo-400 hover:text-indigo-300 hover:bg-indigo-500/10 rounded-xl transition-colors"
+                  >
+                    <Sparkles className="w-4 h-4 text-indigo-400" />
+                    AI Financial Advisor
+                  </Link>
+
+                  <Link
                     href="/onboarding"
                     onClick={() => setIsMenuOpen(false)}
                     className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-zinc-300 hover:text-white hover:bg-zinc-800/80 rounded-xl transition-colors"
@@ -185,24 +173,6 @@ export default function Header() {
                     <Compass className="w-4 h-4 text-emerald-400" />
                     Wizard Onboarding
                   </Link>
-
-                  <Link
-                    href="/register"
-                    onClick={() => setIsMenuOpen(false)}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-zinc-300 hover:text-white hover:bg-zinc-800/80 rounded-xl transition-colors"
-                  >
-                    <Sparkles className="w-4 h-4 text-teal-400" />
-                    Buat Akun Lain
-                  </Link>
-
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 rounded-xl transition-colors"
-                  >
-                    <LogOut className="w-4 h-4" />
-                    Keluar / Logout
-                  </button>
                 </div>
               </div>
             )}

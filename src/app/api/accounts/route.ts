@@ -38,8 +38,11 @@ export async function POST(request: Request) {
     const user = await getCurrentUser();
     if (!user) {
       return NextResponse.json(
-        { success: false, error: "User not found" },
-        { status: 404 }
+        {
+          success: false,
+          error: "Sesi login Anda tidak valid atau sudah kedaluwarsa. Silakan login ulang.",
+        },
+        { status: 401 }
       );
     }
 

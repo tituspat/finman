@@ -11,6 +11,7 @@
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
+    "test": "tsx --test tests/finman.test.ts",
     "test:recurrence": "tsx src/lib/test-recurrence.ts"
   },
   "dependencies": {

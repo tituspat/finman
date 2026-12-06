@@ -6,7 +6,7 @@ import Header from "./Header";
 import BottomNav from "./BottomNav";
 import QuickActionFAB from "./QuickActionFAB";
 
-const CHROMELESS_ROUTES = ["/login", "/register", "/onboarding"];
+const CHROMELESS_ROUTES = ["/onboarding"];
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

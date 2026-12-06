@@ -269,7 +269,7 @@ export class EmailParserService {
     if (/grab|gojek|goride|gocar|bluebird|taksi|pertamina|shell|bp|vivo|bensin|parkir|tol|flazz|emoney|kai|kereta|mrt|lrt|transjakarta|tiket|traveloka/.test(text)) {
       return "Transportasi";
     }
-    if (/PLN|listrik|token|pdam|air|indihome|biznet|firstmedia|wifi|internet|telkomsel|xl|indosat|tri|smartfren|pulsa|paket data|bpjs|tagihan/.test(text)) {
+    if (/pln|listrik|token|pdam|air|indihome|biznet|firstmedia|wifi|internet|telkomsel|xl|indosat|tri|smartfren|pulsa|paket data|bpjs|tagihan/.test(text)) {
       return "Tagihan & Utilitas";
     }
     if (/netflix|spotify|youtube|apple|icloud|google|disney|vidio|prime|chatgpt|openai|claude|bioskop|xxi|cgv|steam|playstation|game/.test(text)) {

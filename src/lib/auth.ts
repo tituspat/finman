@@ -6,14 +6,9 @@ import { db } from "@/lib/db";
 import { CategoryKind, User } from "@prisma/client";
 
 function getAppSecret(): string {
-  const envSecret = process.env.APP_SECRET;
-  if (envSecret && envSecret.length >= 32) {
+  const envSecret = process.env.APP_SECRET?.trim();
+  if (envSecret && envSecret.length > 0) {
     return envSecret;
-  }
-  if (process.env.NODE_ENV === "production") {
-    throw new Error(
-      "APP_SECRET environment variable wajib diset minimal 32 karakter di production!"
-    );
   }
   return "finman-super-secret-key-at-least-32-characters-long!";
 }
@@ -32,7 +27,7 @@ export interface SessionPayload {
   [key: string]: any;
 }
 
-// 1. Password Utilities
+// 1. Password Utilities (retained for compatibility)
 export async function hashPassword(password: string): Promise<string> {
   const salt = await bcrypt.genSalt(10);
   return bcrypt.hash(password, salt);
@@ -42,7 +37,7 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
   return bcrypt.compare(password, hash);
 }
 
-// 2. JWT Session Utilities
+// 2. JWT Session Utilities (retained for compatibility)
 export async function createSessionToken(payload: SessionPayload): Promise<string> {
   return new SignJWT({ ...payload })
     .setProtectedHeader({ alg: "HS256" })
@@ -55,7 +50,7 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
   try {
     const { payload } = await jwtVerify(token, getSecretKey());
     return payload as unknown as SessionPayload;
-  } catch (err) {
+  } catch {
     return null;
   }
 }
@@ -77,27 +72,42 @@ export function clearSessionCookie() {
   cookieStore.delete(SESSION_COOKIE_NAME);
 }
 
-// 4. Authenticated User Retrieval (Strict JWT Cookie Verification)
+// 4. Single-Owner Direct User Resolution (No Login / No Registration Required)
 export async function getCurrentUser(): Promise<User | null> {
   try {
-    const cookieStore = cookies();
-    const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-    if (!token) return null;
+    const preferredEmail = process.env.OWNER_EMAIL?.trim().toLowerCase();
 
-    const payload = await verifySessionToken(token);
-    if (!payload?.userId) return null;
+    // 1. Jika OWNER_EMAIL diset di env, prioritaskan akun tersebut
+    if (preferredEmail) {
+      const ownerByEmail = await db.user.findUnique({
+        where: { email: preferredEmail },
+      });
+      if (ownerByEmail) return ownerByEmail;
+    }
 
-    const user = await db.user.findUnique({
-      where: { id: payload.userId },
+    // 2. Ambil akun utama (pertama) yang sudah ada di database
+    const existingOwner = await db.user.findFirst({
+      orderBy: { createdAt: "asc" },
     });
-    return user || null;
-  } catch (err) {
-    // In background workers or environments where cookies() is unavailable
-    return null;
+    if (existingOwner) return existingOwner;
+
+    // 3. Jika database masih benar-benar kosong, buat otomatis 1 akun pemilik + 15 kategori default
+    const newOwner = await db.user.create({
+      data: {
+        name: process.env.OWNER_NAME?.trim() || "Owner FinMan",
+        email: preferredEmail || "owner@finman.local",
+        timezone: "Asia/Jakarta",
+      },
+    });
+    await seedDefaultCategoriesForUser(newOwner.id);
+    return newOwner;
+  } catch (dbErr) {
+    console.error("getCurrentUser database error:", dbErr);
+    throw dbErr;
   }
 }
 
-// 5. Default Categories Seeding for New User
+// 5. Default Categories Seeding
 export async function seedDefaultCategoriesForUser(userId: string) {
   const defaultCategories: { name: string; kind: CategoryKind; icon: string; color: string }[] = [
     // Pengeluaran (Expense)
@@ -161,5 +171,3 @@ export function verifyUserWebhookKey(token: string): string | null {
 
   return isValid ? userId : null;
 }
-
-
