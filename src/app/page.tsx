@@ -9,7 +9,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { formatIDR, formatDateID } from "@/lib/utils";
 import { AnalyticsService } from "@/services/analyticsService";
 import Link from "next/link";
-import { ArrowUpRight, ArrowDownLeft, ChevronRight, Plus, Sparkles } from "lucide-react";
+import { ArrowUpRight, ArrowDownLeft, ChevronRight, Plus, Sparkles, AlertTriangle } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0; // Dynamic server component
@@ -24,6 +24,7 @@ export default async function DashboardPage() {
   let accounts: any[] = [];
   let upcomingSubs: any[] = [];
   let recentTransactions: any[] = [];
+  let dbError: string | null = null;
 
   let totalAllocated = BigInt(0);
   let totalSpent = BigInt(0);
@@ -102,17 +103,33 @@ export default async function DashboardPage() {
       safeDailySpend = analyticsReport.safeDailySpend;
       daysRemaining = analyticsReport.daysRemaining;
     }
-  } catch (err) {
+  } catch (err: any) {
     console.error("DashboardPage error:", err);
-    totalAssets = BigInt(9600000);
-    totalLiabilities = BigInt(2800000);
-    netWorth = totalAssets - totalLiabilities;
-    totalCreditLimit = BigInt(25000000);
-    totalInstallmentMonthly = BigInt(1166667);
+    dbError = err?.message || "Gagal terhubung ke database PostgreSQL.";
   }
 
   return (
     <div className="space-y-4 pb-6">
+      {/* Database Error Alert (if production DB connection fails) */}
+      {dbError && (
+        <div className="p-3.5 rounded-2xl bg-rose-950/60 border border-rose-500/40 space-y-1.5">
+          <div className="flex items-center gap-2 text-rose-300 text-xs font-bold">
+            <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+            <span>Koneksi Database Gagal</span>
+          </div>
+          <p className="text-[11px] text-rose-200/90 break-words leading-relaxed font-mono">
+            {dbError.slice(0, 260)}
+          </p>
+          <a
+            href="/api/health"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-block text-[11px] font-bold text-amber-300 hover:underline pt-0.5"
+          >
+            Buka Diagnostik /api/health →
+          </a>
+        </div>
+      )}
       {/* Onboarding Banner */}
       <div className="flex items-center justify-between p-2.5 bg-gradient-to-r from-emerald-950/60 to-zinc-900 border border-emerald-500/20 rounded-2xl">
         <div className="flex items-center gap-2">

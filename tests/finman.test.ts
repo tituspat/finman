@@ -16,7 +16,7 @@ import { calculateNextOccurrence, getUpcomingOccurrences } from "../src/lib/recu
 import { EmailParserService } from "../src/services/emailParserService";
 import { LedgerService } from "../src/services/ledgerService";
 import { AnalyticsService } from "../src/services/analyticsService";
-import { db } from "../src/lib/db";
+import { db, normalizeDatabaseUrl } from "../src/lib/db";
 
 // ============================================================================
 // 1. UTILITIES & FORMATTING TESTS
@@ -41,6 +41,16 @@ describe("1. Utilities & Formatting (src/lib/utils.ts)", () => {
 
   test("cn menggabungkan dan menimpa class Tailwind dengan benar", () => {
     assert.equal(cn("px-2 py-1", "px-4"), "py-1 px-4");
+  });
+
+  test("normalizeDatabaseUrl membersihkan tanda kutip dan menambahkan pgbouncer & sslmode pada Supabase pooler", () => {
+    const raw =
+      '"postgresql://postgres.projref:pass@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres"';
+    const normalized = normalizeDatabaseUrl(raw)!;
+    assert.ok(!normalized.startsWith('"'));
+    assert.ok(normalized.includes("pgbouncer=true"));
+    assert.ok(normalized.includes("connection_limit=5"));
+    assert.ok(normalized.includes("sslmode=require"));
   });
 });
 

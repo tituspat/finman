@@ -95,9 +95,15 @@ export default function NewAccountPage() {
         body: JSON.stringify(payload),
       });
 
-      const json = await res.json();
+      const rawText = await res.text();
+      let json: any = null;
+      try {
+        json = JSON.parse(rawText);
+      } catch {
+        throw new Error(`Server mengembalikan respons non-JSON (HTTP ${res.status}): ${rawText.slice(0, 140)}`);
+      }
       if (!res.ok || !json.success) {
-        throw new Error(json.error || "Gagal membuat akun");
+        throw new Error(json.error || `Gagal membuat akun (HTTP ${res.status})`);
       }
 
       // Gunakan navigasi penuh agar daftar akun di /accounts selalu 100% fresh dari database

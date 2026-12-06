@@ -12,6 +12,7 @@ export default async function AccountsPage() {
   let totalAsset = BigInt(0);
   let totalInvestment = BigInt(0);
   let totalDebt = BigInt(0);
+  let dbError: string | null = null;
 
   try {
     const user = await getCurrentUser();
@@ -64,17 +65,34 @@ export default async function AccountsPage() {
         }
       }
     }
-  } catch (err) {
+  } catch (err: any) {
     console.error("AccountsPage load error:", err);
+    dbError = err?.message || "Gagal memuat data akun dari database.";
   }
 
   return (
-    <AccountsList
-      accounts={accounts}
-      categories={categories}
-      totalAsset={totalAsset.toString()}
-      totalInvestment={totalInvestment.toString()}
-      totalDebt={totalDebt.toString()}
-    />
+    <div className="space-y-4">
+      {dbError && (
+        <div className="p-3.5 rounded-2xl bg-rose-950/60 border border-rose-500/40 space-y-1.5">
+          <p className="text-xs font-bold text-rose-300">Koneksi Database Gagal</p>
+          <p className="text-[11px] text-rose-200/90 break-words font-mono">{dbError.slice(0, 260)}</p>
+          <a
+            href="/api/health"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-block text-[11px] font-bold text-amber-300 hover:underline"
+          >
+            Cek Detail di /api/health →
+          </a>
+        </div>
+      )}
+      <AccountsList
+        accounts={accounts}
+        categories={categories}
+        totalAsset={totalAsset.toString()}
+        totalInvestment={totalInvestment.toString()}
+        totalDebt={totalDebt.toString()}
+      />
+    </div>
   );
 }

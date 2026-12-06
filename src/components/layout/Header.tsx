@@ -80,18 +80,26 @@ export default function Header() {
   return (
     <>
       <header className="sticky top-0 z-40 bg-zinc-950/80 backdrop-blur-md border-b border-zinc-800/80 px-4 py-3 flex items-center justify-between">
-        <div>
-          <div className="flex items-center gap-1.5">
-            <div className="w-6 h-6 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-black text-xs">
-              FM
-            </div>
-            <span className="font-bold text-base tracking-tight text-white">FinMan</span>
-            <span className="text-[10px] bg-emerald-500/10 text-emerald-400 font-medium px-1.5 py-0.5 rounded border border-emerald-500/20">
-              PERSONAL
-            </span>
+        <Link href="/" className="flex items-center gap-2.5 group">
+          <div className="w-9 h-9 rounded-xl overflow-hidden border border-emerald-500/30 shadow-md shadow-emerald-500/15 bg-zinc-950 shrink-0 group-hover:border-emerald-400/60 transition-colors">
+            <img
+              src="/logo.png"
+              alt="FinMan Logo"
+              width={36}
+              height={36}
+              className="w-full h-full object-cover"
+            />
           </div>
-          <p className="text-[11px] text-zinc-400 capitalize">{todayFormatted}</p>
-        </div>
+          <div>
+            <div className="flex items-center gap-1.5">
+              <span className="font-bold text-base tracking-tight text-white">FinMan</span>
+              <span className="text-[10px] bg-emerald-500/10 text-emerald-400 font-medium px-1.5 py-0.5 rounded border border-emerald-500/20">
+                PERSONAL
+              </span>
+            </div>
+            <p className="text-[11px] text-zinc-400 capitalize leading-tight">{todayFormatted}</p>
+          </div>
+        </Link>
 
         <div className="flex items-center gap-2">
           {/* Email Auto-Sync Shortcut */}

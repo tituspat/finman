@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { LedgerService } from "@/services/ledgerService";
 import { TransactionType } from "@prisma/client";
 import { startOfMonth, endOfMonth } from "date-fns";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
@@ -183,6 +186,12 @@ export async function POST(request: Request) {
       note,
       adminFee: parsedAdminFee,
     });
+
+    revalidatePath("/");
+    revalidatePath("/accounts");
+    revalidatePath("/transactions");
+    revalidatePath("/debts");
+    revalidatePath("/analytics");
 
     return NextResponse.json({
       success: true,

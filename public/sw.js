@@ -1,6 +1,12 @@
 // FinMan Service Worker — Static manifest/icon cache only (never caches dynamic API or auth HTML)
-const CACHE_NAME = "finman-v2";
-const ASSETS_TO_CACHE = ["/manifest.json", "/icon-192.png", "/icon-512.png"];
+const CACHE_NAME = "finman-v3";
+const ASSETS_TO_CACHE = [
+  "/manifest.json",
+  "/logo.png",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/apple-touch-icon.png",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
