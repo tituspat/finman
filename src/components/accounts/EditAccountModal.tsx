@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { X, Check, AlertCircle, Archive, ShieldAlert, Eye, EyeOff } from "lucide-react";
 import { AccountData } from "./EditBalanceModal";
+import CustomSelect from "@/components/ui/CustomSelect";
 
 interface EditAccountModalProps {
   isOpen: boolean;
@@ -269,49 +270,55 @@ export default function EditAccountModal({
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label className="text-[10px] text-zinc-400 block mb-1">Tgl Cetak</label>
-                  <select
+                  <CustomSelect
+                    size="sm"
+                    accent="rose"
                     value={statementDay}
-                    onChange={(e) => setStatementDay(e.target.value)}
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-2 py-2 text-xs text-zinc-200 focus:outline-none"
-                  >
-                    <option value="">-</option>
-                    {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
-                      <option key={d} value={d}>
-                        Tgl {d}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setStatementDay}
+                    placeholder="-"
+                    searchPlaceholder="Cari tgl..."
+                    options={[
+                      { value: "", label: "Tidak ada" },
+                      ...Array.from({ length: 31 }, (_, i) => i + 1).map((d) => ({
+                        value: String(d),
+                        label: `Tgl ${d}`,
+                      })),
+                    ]}
+                  />
                 </div>
 
                 <div>
                   <label className="text-[10px] text-zinc-400 block mb-1">Jatuh Tempo</label>
-                  <select
+                  <CustomSelect
+                    size="sm"
+                    accent="rose"
                     value={dueDay}
-                    onChange={(e) => setDueDay(e.target.value)}
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-2 py-2 text-xs text-zinc-200 focus:outline-none"
-                  >
-                    <option value="">-</option>
-                    {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
-                      <option key={d} value={d}>
-                        Tgl {d}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setDueDay}
+                    placeholder="-"
+                    searchPlaceholder="Cari tgl..."
+                    options={[
+                      { value: "", label: "Tidak ada" },
+                      ...Array.from({ length: 31 }, (_, i) => i + 1).map((d) => ({
+                        value: String(d),
+                        label: `Tgl ${d}`,
+                      })),
+                    ]}
+                  />
                 </div>
 
                 <div>
                   <label className="text-[10px] text-zinc-400 block mb-1">Pengingat (H-)</label>
-                  <select
+                  <CustomSelect
+                    size="sm"
+                    accent="rose"
+                    searchable={false}
                     value={dueReminderDays}
-                    onChange={(e) => setDueReminderDays(e.target.value)}
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-2 py-2 text-xs text-zinc-200 focus:outline-none"
-                  >
-                    {[1, 2, 3, 5, 7].map((d) => (
-                      <option key={d} value={d}>
-                        H-{d} hari
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setDueReminderDays}
+                    options={[1, 2, 3, 5, 7].map((d) => ({
+                      value: String(d),
+                      label: `H-${d} hari`,
+                    }))}
+                  />
                 </div>
               </div>
             </div>

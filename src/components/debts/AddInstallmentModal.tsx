@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { X, Check, Layers, AlertCircle } from "lucide-react";
 import { formatIDR } from "@/lib/utils";
+import CustomSelect from "@/components/ui/CustomSelect";
 
 interface AccountOption {
   id: string;
@@ -157,38 +158,36 @@ export default function AddInstallmentModal({
 
             <div>
               <label className="text-xs font-semibold text-zinc-300 block mb-1">Akun Kredit / PayLater</label>
-              <select
+              <CustomSelect
+                accent="amber"
                 value={accountId}
-                onChange={(e) => setAccountId(e.target.value)}
-                className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
-                required
-              >
-                <option value="">-- Pilih Akun Kredit --</option>
-                {creditAccounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name} ({a.type})
-                  </option>
-                ))}
-              </select>
+                onChange={setAccountId}
+                placeholder="Pilih Akun Kredit..."
+                options={creditAccounts.map((a) => ({
+                  value: a.id,
+                  label: a.name,
+                  badge: a.type,
+                  dotColor: "#f43f5e",
+                }))}
+              />
             </div>
 
             <div>
               <label className="text-xs font-semibold text-zinc-300 block mb-1">Kategori</label>
-              <select
+              <CustomSelect
+                accent="amber"
                 value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-                className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
-                required
-              >
-                <option value="">-- Pilih Kategori --</option>
-                {categories
+                onChange={setCategoryId}
+                placeholder="Pilih Kategori..."
+                searchPlaceholder="Cari kategori..."
+                options={categories
                   .filter((c) => c.kind === "EXPENSE")
-                  .map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-              </select>
+                  .map((c) => ({
+                    value: c.id,
+                    label: c.name,
+                    dotColor: "#f59e0b",
+                  }))}
+              />
             </div>
           </div>
 
@@ -213,17 +212,17 @@ export default function AddInstallmentModal({
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="text-xs font-semibold text-zinc-300 block mb-1">Tenor (Bulan)</label>
-                <select
-                  value={tenorMonths}
-                  onChange={(e) => setTenorMonths(parseInt(e.target.value, 10))}
-                  className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none"
-                >
-                  {[3, 6, 9, 12, 18, 24, 36].map((m) => (
-                    <option key={m} value={m}>
-                      {m} Bulan
-                    </option>
-                  ))}
-                </select>
+                <CustomSelect
+                  size="sm"
+                  accent="amber"
+                  searchable={false}
+                  value={String(tenorMonths)}
+                  onChange={(val) => setTenorMonths(parseInt(val, 10))}
+                  options={[3, 6, 9, 12, 18, 24, 36].map((m) => ({
+                    value: String(m),
+                    label: `${m} Bulan`,
+                  }))}
+                />
               </div>
 
               <div>

@@ -20,6 +20,7 @@ import {
   HelpCircle,
 } from "lucide-react";
 import { formatIDR } from "@/lib/utils";
+import CustomSelect from "@/components/ui/CustomSelect";
 
 interface SampleEmailTemplate {
   id: string;
@@ -402,18 +403,28 @@ function syncBankEmailsToFinMan() {
                   <label className="text-[11px] font-semibold text-zinc-300 block mb-1">
                     Target Akun Dompet/Bank (Opsional — Otomatis Cocok Nama Bank)
                   </label>
-                  <select
+                  <CustomSelect
+                    accent="emerald"
                     value={simAccountId}
-                    onChange={(e) => setSimAccountId(e.target.value)}
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                  >
-                    <option value="">✨ Deteksi Otomatis Sesuai Nama Bank di Email</option>
-                    {accounts.map((acc) => (
-                      <option key={acc.id} value={acc.id}>
-                        {acc.name} ({formatIDR(BigInt(acc.currentBalance))})
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setSimAccountId}
+                    placeholder="Deteksi Otomatis Sesuai Nama Bank"
+                    searchPlaceholder="Cari rekening / wallet..."
+                    options={[
+                      {
+                        value: "",
+                        label: "Deteksi Otomatis Sesuai Nama Bank di Email",
+                        badge: "AUTO",
+                        dotColor: "#10b981",
+                      },
+                      ...accounts.map((acc) => ({
+                        value: acc.id,
+                        label: acc.name,
+                        subtitle: `Saldo: ${formatIDR(BigInt(acc.currentBalance))}`,
+                        badge: acc.type,
+                        dotColor: acc.type === "BANK" ? "#3b82f6" : "#06b6d4",
+                      })),
+                    ]}
+                  />
                 </div>
               </div>
 

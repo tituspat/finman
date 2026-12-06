@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Landmark, Smartphone, Banknote, CreditCard, ShieldAlert, Check, PiggyBank, TrendingUp, Coins } from "lucide-react";
 import Link from "next/link";
+import CustomSelect from "@/components/ui/CustomSelect";
 
 export default function NewAccountPage() {
   const router = useRouter();
@@ -372,32 +373,32 @@ export default function NewAccountPage() {
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <div>
                   <label className="text-[11px] text-zinc-400 block mb-1">Tgl Cetak Tagihan</label>
-                  <select
+                  <CustomSelect
+                    size="sm"
+                    accent="rose"
                     value={statementDay}
-                    onChange={(e) => setStatementDay(e.target.value)}
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-2 text-xs text-zinc-200 focus:outline-none"
-                  >
-                    {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
-                      <option key={d} value={d}>
-                        Tanggal {d}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setStatementDay}
+                    searchPlaceholder="Cari tanggal..."
+                    options={Array.from({ length: 31 }, (_, i) => i + 1).map((d) => ({
+                      value: String(d),
+                      label: `Tanggal ${d}`,
+                    }))}
+                  />
                 </div>
 
                 <div>
                   <label className="text-[11px] text-zinc-400 block mb-1">Tgl Jatuh Tempo</label>
-                  <select
+                  <CustomSelect
+                    size="sm"
+                    accent="rose"
                     value={dueDay}
-                    onChange={(e) => setDueDay(e.target.value)}
-                    className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-2 text-xs text-zinc-200 focus:outline-none"
-                  >
-                    {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
-                      <option key={d} value={d}>
-                        Tanggal {d}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setDueDay}
+                    searchPlaceholder="Cari tanggal..."
+                    options={Array.from({ length: 31 }, (_, i) => i + 1).map((d) => ({
+                      value: String(d),
+                      label: `Tanggal ${d}`,
+                    }))}
+                  />
                 </div>
               </div>
             </div>

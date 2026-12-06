@@ -136,7 +136,7 @@ export default function Header() {
             </button>
 
             {isMenuOpen && (
-              <div className="absolute right-0 mt-2 w-56 rounded-2xl bg-zinc-900/95 backdrop-blur-xl border border-zinc-800 shadow-2xl p-2 z-50 animate-in fade-in slide-in-from-top-2">
+              <div className="animate-dropdown-in absolute right-0 mt-2 w-60 rounded-2xl bg-zinc-900/95 backdrop-blur-xl border border-zinc-700/80 shadow-[0_20px_50px_rgba(0,0,0,0.8)] p-2 z-50">
                 <div className="px-3 py-2 border-b border-zinc-800/80 mb-1">
                   <p className="text-xs font-bold text-white truncate">
                     {user?.name || "Owner FinMan"}

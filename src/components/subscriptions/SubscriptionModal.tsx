@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { X, Calendar, Check, AlertCircle, Clock, ShieldCheck, HelpCircle } from "lucide-react";
 import { formatIDR, formatDateID } from "@/lib/utils";
 import { calculateNextOccurrence, ScheduleType } from "@/lib/recurrence";
+import CustomSelect from "@/components/ui/CustomSelect";
 
 export interface AccountOption {
   id: string;
@@ -288,38 +289,45 @@ export default function SubscriptionModal({
           <div className="bg-zinc-950/80 border border-zinc-800/80 rounded-2xl p-3.5 space-y-3">
             <div>
               <label className="text-xs font-semibold text-zinc-300 block mb-1">Sumber Rekening / Wallet</label>
-              <select
+              <CustomSelect
+                accent="emerald"
                 value={accountId}
-                onChange={(e) => setAccountId(e.target.value)}
-                className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                required
-              >
-                <option value="">-- Pilih Akun --</option>
-                {accounts.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name} (Saldo: {formatIDR(Number(a.currentBalance))})
-                  </option>
-                ))}
-              </select>
+                onChange={setAccountId}
+                placeholder="Pilih Akun..."
+                searchPlaceholder="Cari rekening / wallet..."
+                options={accounts.map((a) => ({
+                  value: a.id,
+                  label: a.name,
+                  subtitle: `Saldo: ${formatIDR(Number(a.currentBalance))}`,
+                  badge: a.type,
+                  dotColor:
+                    a.accountClass === "LIABILITY"
+                      ? "#f43f5e"
+                      : a.type === "BANK"
+                      ? "#3b82f6"
+                      : a.type === "EWALLET"
+                      ? "#06b6d4"
+                      : "#10b981",
+                }))}
+              />
             </div>
 
             <div>
               <label className="text-xs font-semibold text-zinc-300 block mb-1">Kategori Pengeluaran</label>
-              <select
+              <CustomSelect
+                accent="purple"
                 value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-                className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-                required
-              >
-                <option value="">-- Pilih Kategori --</option>
-                {categories
+                onChange={setCategoryId}
+                placeholder="Pilih Kategori..."
+                searchPlaceholder="Cari kategori..."
+                options={categories
                   .filter((c) => c.kind === "EXPENSE")
-                  .map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-              </select>
+                  .map((c) => ({
+                    value: c.id,
+                    label: c.name,
+                    dotColor: "#8b5cf6",
+                  }))}
+              />
             </div>
           </div>
 
@@ -352,17 +360,17 @@ export default function SubscriptionModal({
             {scheduleType === "MONTHLY_DATE" && (
               <div>
                 <label className="text-[11px] text-zinc-400 block mb-1">Setiap Tanggal:</label>
-                <select
-                  value={dayOfMonth}
-                  onChange={(e) => setDayOfMonth(parseInt(e.target.value, 10))}
-                  className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
-                >
-                  {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
-                    <option key={d} value={d}>
-                      Tanggal {d} setiap bulan
-                    </option>
-                  ))}
-                </select>
+                <CustomSelect
+                  size="sm"
+                  accent="purple"
+                  value={String(dayOfMonth)}
+                  onChange={(val) => setDayOfMonth(parseInt(val, 10))}
+                  searchPlaceholder="Cari tanggal (1-31)..."
+                  options={Array.from({ length: 31 }, (_, i) => i + 1).map((d) => ({
+                    value: String(d),
+                    label: `Tanggal ${d} setiap bulan`,
+                  }))}
+                />
               </div>
             )}
 
@@ -370,31 +378,34 @@ export default function SubscriptionModal({
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="text-[11px] text-zinc-400 block mb-1">Minggu ke:</label>
-                  <select
-                    value={weekOfMonth}
-                    onChange={(e) => setWeekOfMonth(parseInt(e.target.value, 10))}
-                    className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none"
-                  >
-                    <option value={1}>Minggu ke-1</option>
-                    <option value={2}>Minggu ke-2</option>
-                    <option value={3}>Minggu ke-3</option>
-                    <option value={4}>Minggu ke-4</option>
-                    <option value={-1}>Minggu Terakhir</option>
-                  </select>
+                  <CustomSelect
+                    size="sm"
+                    accent="purple"
+                    searchable={false}
+                    value={String(weekOfMonth)}
+                    onChange={(val) => setWeekOfMonth(parseInt(val, 10))}
+                    options={[
+                      { value: "1", label: "Minggu ke-1" },
+                      { value: "2", label: "Minggu ke-2" },
+                      { value: "3", label: "Minggu ke-3" },
+                      { value: "4", label: "Minggu ke-4" },
+                      { value: "-1", label: "Minggu Terakhir" },
+                    ]}
+                  />
                 </div>
                 <div>
                   <label className="text-[11px] text-zinc-400 block mb-1">Hari:</label>
-                  <select
+                  <CustomSelect
+                    size="sm"
+                    accent="purple"
+                    searchable={false}
                     value={weekday}
-                    onChange={(e) => setWeekday(e.target.value)}
-                    className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none"
-                  >
-                    {weekdaysList.map((w) => (
-                      <option key={w.val} value={w.val}>
-                        Hari {w.label}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setWeekday}
+                    options={weekdaysList.map((w) => ({
+                      value: w.val,
+                      label: `Hari ${w.label}`,
+                    }))}
+                  />
                 </div>
               </div>
             )}
@@ -402,17 +413,17 @@ export default function SubscriptionModal({
             {scheduleType === "WEEKLY" && (
               <div>
                 <label className="text-[11px] text-zinc-400 block mb-1">Setiap Hari:</label>
-                <select
+                <CustomSelect
+                  size="sm"
+                  accent="purple"
+                  searchable={false}
                   value={weekday}
-                  onChange={(e) => setWeekday(e.target.value)}
-                  className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"
-                >
-                  {weekdaysList.map((w) => (
-                    <option key={w.val} value={w.val}>
-                      Setiap {w.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setWeekday}
+                  options={weekdaysList.map((w) => ({
+                    value: w.val,
+                    label: `Setiap ${w.label}`,
+                  }))}
+                />
               </div>
             )}
 
@@ -420,31 +431,31 @@ export default function SubscriptionModal({
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="text-[11px] text-zinc-400 block mb-1">Bulan:</label>
-                  <select
-                    value={monthOfYear}
-                    onChange={(e) => setMonthOfYear(parseInt(e.target.value, 10))}
-                    className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none"
-                  >
-                    {monthsList.map((m, idx) => (
-                      <option key={idx + 1} value={idx + 1}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
+                  <CustomSelect
+                    size="sm"
+                    accent="purple"
+                    value={String(monthOfYear)}
+                    onChange={(val) => setMonthOfYear(parseInt(val, 10))}
+                    searchPlaceholder="Cari bulan..."
+                    options={monthsList.map((m, idx) => ({
+                      value: String(idx + 1),
+                      label: m,
+                    }))}
+                  />
                 </div>
                 <div>
                   <label className="text-[11px] text-zinc-400 block mb-1">Tanggal:</label>
-                  <select
-                    value={dayOfMonth}
-                    onChange={(e) => setDayOfMonth(parseInt(e.target.value, 10))}
-                    className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none"
-                  >
-                    {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
-                      <option key={d} value={d}>
-                        Tgl {d}
-                      </option>
-                    ))}
-                  </select>
+                  <CustomSelect
+                    size="sm"
+                    accent="purple"
+                    value={String(dayOfMonth)}
+                    onChange={(val) => setDayOfMonth(parseInt(val, 10))}
+                    searchPlaceholder="Cari tgl..."
+                    options={Array.from({ length: 31 }, (_, i) => i + 1).map((d) => ({
+                      value: String(d),
+                      label: `Tgl ${d}`,
+                    }))}
+                  />
                 </div>
               </div>
             )}

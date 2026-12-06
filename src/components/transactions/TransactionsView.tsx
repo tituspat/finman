@@ -22,6 +22,7 @@ import TransactionModal, {
 } from "./TransactionModal";
 import TransactionDetailModal from "./TransactionDetailModal";
 import MoneyManagerImportModal from "./MoneyManagerImportModal";
+import CustomSelect from "@/components/ui/CustomSelect";
 
 interface TransactionItem {
   id: string;
@@ -431,31 +432,48 @@ export default function TransactionsView({
 
       {/* Dropdown Filters: Akun & Kategori */}
       <div className="grid grid-cols-2 gap-2">
-        <select
+        <CustomSelect
+          size="sm"
           value={activeAccountId}
-          onChange={(e) => navigateWithParams({ accountId: e.target.value, page: 1 })}
-          className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-2.5 py-2 text-xs text-zinc-300 focus:outline-none"
-        >
-          <option value="">Semua Akun / Rekening</option>
-          {accounts.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
-        </select>
+          onChange={(val) => navigateWithParams({ accountId: val, page: 1 })}
+          placeholder="Semua Akun"
+          searchPlaceholder="Cari akun..."
+          ariaLabel="Filter akun"
+          options={[
+            { value: "", label: "Semua Akun" },
+            ...accounts.map((a) => ({
+              value: a.id,
+              label: a.name,
+              subtitle: formatIDR(Number(a.currentBalance)),
+              dotColor:
+                a.accountClass === "LIABILITY"
+                  ? "#f43f5e"
+                  : a.type === "BANK"
+                  ? "#3b82f6"
+                  : a.type === "EWALLET"
+                  ? "#06b6d4"
+                  : "#10b981",
+            })),
+          ]}
+        />
 
-        <select
+        <CustomSelect
+          size="sm"
           value={activeCategoryId}
-          onChange={(e) => navigateWithParams({ categoryId: e.target.value, page: 1 })}
-          className="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-2.5 py-2 text-xs text-zinc-300 focus:outline-none"
-        >
-          <option value="">Semua Kategori</option>
-          {categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
+          onChange={(val) => navigateWithParams({ categoryId: val, page: 1 })}
+          placeholder="Semua Kategori"
+          searchPlaceholder="Cari kategori..."
+          ariaLabel="Filter kategori"
+          options={[
+            { value: "", label: "Semua Kategori" },
+            ...categories.map((c) => ({
+              value: c.id,
+              label: c.name,
+              badge: c.kind === "INCOME" ? "Masuk" : "Keluar",
+              dotColor: c.color || (c.kind === "INCOME" ? "#10b981" : "#f97316"),
+            })),
+          ]}
+        />
       </div>
 
       {/* Result Count Bar */}

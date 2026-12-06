@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { X, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Check, AlertCircle, Calendar, CreditCard } from "lucide-react";
 import { formatIDR } from "@/lib/utils";
+import CustomSelect from "@/components/ui/CustomSelect";
 
 export interface AccountOption {
   id: string;
@@ -310,28 +311,40 @@ export default function TransactionModal({
           <div className="bg-zinc-950/80 border border-zinc-800/80 rounded-2xl p-3.5 space-y-3">
             {/* Akun Sumber */}
             <div>
-              <label className="text-xs font-semibold text-zinc-300 block mb-1">
+              <label className="text-xs font-semibold text-zinc-300 block mb-1.5">
                 {type === "INCOME" ? "Masuk ke Rekening / Wallet" : "Sumber Dana (Akun Asal)"}
               </label>
-              <select
+              <CustomSelect
                 value={accountId}
-                onChange={(e) => setAccountId(e.target.value)}
-                className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"
-                required
-              >
-                <option value="">-- Pilih Akun --</option>
-                {accounts.map((acc) => (
-                  <option key={acc.id} value={acc.id}>
-                    {acc.name} ({acc.accountClass === "LIABILITY" ? "Tagihan" : "Saldo"}: {formatIDR(Number(acc.currentBalance))})
-                  </option>
-                ))}
-              </select>
+                onChange={setAccountId}
+                placeholder="Pilih Akun..."
+                accent={type === "INCOME" ? "emerald" : type === "TRANSFER" ? "blue" : "rose"}
+                searchPlaceholder="Cari nama bank / e-wallet..."
+                options={accounts.map((acc) => ({
+                  value: acc.id,
+                  label: acc.name,
+                  subtitle: `${acc.accountClass === "LIABILITY" ? "Tagihan" : "Saldo"}: ${formatIDR(
+                    acc.accountClass === "LIABILITY"
+                      ? Math.abs(Number(acc.currentBalance))
+                      : Number(acc.currentBalance)
+                  )}`,
+                  badge: acc.type,
+                  dotColor:
+                    acc.accountClass === "LIABILITY"
+                      ? "#f43f5e"
+                      : acc.type === "BANK"
+                      ? "#3b82f6"
+                      : acc.type === "EWALLET"
+                      ? "#06b6d4"
+                      : "#10b981",
+                }))}
+              />
             </div>
 
             {/* Akun Tujuan (Khusus TRANSFER) */}
             {type === "TRANSFER" && (
               <div className="pt-2 border-t border-zinc-800/60">
-                <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center justify-between mb-1.5">
                   <label className="text-xs font-semibold text-zinc-300">
                     Akun Tujuan
                   </label>
@@ -342,21 +355,32 @@ export default function TransactionModal({
                     </span>
                   )}
                 </div>
-                <select
+                <CustomSelect
                   value={toAccountId}
-                  onChange={(e) => setToAccountId(e.target.value)}
-                  className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-blue-500"
-                  required
-                >
-                  <option value="">-- Pilih Akun Tujuan --</option>
-                  {accounts
+                  onChange={setToAccountId}
+                  placeholder="Pilih Akun Tujuan..."
+                  accent="blue"
+                  searchPlaceholder="Cari akun tujuan..."
+                  options={accounts
                     .filter((a) => a.id !== accountId)
-                    .map((acc) => (
-                      <option key={acc.id} value={acc.id}>
-                        {acc.name} ({acc.accountClass === "LIABILITY" ? "Tagihan: " + formatIDR(Math.abs(Number(acc.currentBalance))) : "Saldo: " + formatIDR(Number(acc.currentBalance))})
-                      </option>
-                    ))}
-                </select>
+                    .map((acc) => ({
+                      value: acc.id,
+                      label: acc.name,
+                      subtitle:
+                        acc.accountClass === "LIABILITY"
+                          ? `Tagihan: ${formatIDR(Math.abs(Number(acc.currentBalance)))}`
+                          : `Saldo: ${formatIDR(Number(acc.currentBalance))}`,
+                      badge: acc.type,
+                      dotColor:
+                        acc.accountClass === "LIABILITY"
+                          ? "#f43f5e"
+                          : acc.type === "BANK"
+                          ? "#3b82f6"
+                          : acc.type === "EWALLET"
+                          ? "#06b6d4"
+                          : "#10b981",
+                    }))}
+                />
 
                 {/* Biaya Admin Opsional */}
                 <div className="mt-3">
@@ -383,18 +407,18 @@ export default function TransactionModal({
               <label className="text-xs font-semibold text-zinc-300 block">
                 Kategori {type === "EXPENSE" ? "Pengeluaran" : "Pemasukan"}
               </label>
-              <select
+              <CustomSelect
                 value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-                className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none focus:border-emerald-500"
-              >
-                <option value="">-- Pilih Kategori --</option>
-                {filteredCategories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setCategoryId}
+                placeholder="Pilih Kategori..."
+                accent={type === "INCOME" ? "emerald" : "rose"}
+                searchPlaceholder="Cari kategori..."
+                options={filteredCategories.map((c) => ({
+                  value: c.id,
+                  label: c.name,
+                  dotColor: c.color || (type === "INCOME" ? "#10b981" : "#f97316"),
+                }))}
+              />
             </div>
           )}
 

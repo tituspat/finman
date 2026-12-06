@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { X, Check, Copy, AlertCircle, PieChart } from "lucide-react";
 import { formatIDR } from "@/lib/utils";
+import CustomSelect from "@/components/ui/CustomSelect";
 
 interface CategoryOption {
   id: string;
@@ -199,17 +200,22 @@ export default function AllocationSettingModal({
                   key={cat.id}
                   className="p-3 bg-zinc-950/60 border border-zinc-800/60 rounded-2xl space-y-2 text-xs"
                 >
-                  <div className="flex justify-between items-center">
-                    <span className="font-bold text-white">{cat.name}</span>
-                    <select
-                      value={currentItem.group}
-                      onChange={(e) => handleGroupChange(cat.id, e.target.value)}
-                      className="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-0.5 text-[10px] text-zinc-300 focus:outline-none"
-                    >
-                      <option value="NEEDS">Needs (50%)</option>
-                      <option value="WANTS">Wants (30%)</option>
-                      <option value="SAVINGS_DEBT">Savings / Debt (20%)</option>
-                    </select>
+                  <div className="flex justify-between items-center gap-2">
+                    <span className="font-bold text-white truncate">{cat.name}</span>
+                    <div className="w-40 shrink-0">
+                      <CustomSelect
+                        size="sm"
+                        accent="purple"
+                        searchable={false}
+                        value={currentItem.group}
+                        onChange={(val) => handleGroupChange(cat.id, val)}
+                        options={[
+                          { value: "NEEDS", label: "Needs", badge: "50%", dotColor: "#3b82f6" },
+                          { value: "WANTS", label: "Wants", badge: "30%", dotColor: "#a855f7" },
+                          { value: "SAVINGS_DEBT", label: "Savings/Debt", badge: "20%", dotColor: "#10b981" },
+                        ]}
+                      />
+                    </div>
                   </div>
 
                   <div className="relative">

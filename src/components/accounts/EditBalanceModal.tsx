@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { X, ArrowDownRight, ArrowUpRight, SlidersHorizontal, Check, AlertCircle } from "lucide-react";
 import { formatIDR } from "@/lib/utils";
+import CustomSelect from "@/components/ui/CustomSelect";
 
 export interface AccountData {
   id: string;
@@ -360,18 +361,21 @@ export default function EditBalanceModal({
               <label className="text-xs font-semibold text-zinc-300 block">
                 Kategori {recordAs === "EXPENSE" ? "Pengeluaran" : "Pemasukan"}
               </label>
-              <select
+              <CustomSelect
                 value={selectedCategoryId}
-                onChange={(e) => setSelectedCategoryId(e.target.value)}
-                className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
-              >
-                <option value="">-- Pilih Kategori (Opsional) --</option>
-                {filteredCategories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                onChange={setSelectedCategoryId}
+                placeholder="Pilih Kategori (Opsional)"
+                accent={recordAs === "INCOME" ? "emerald" : "rose"}
+                searchPlaceholder="Cari kategori..."
+                options={[
+                  { value: "", label: "Tanpa Kategori (Opsional)" },
+                  ...filteredCategories.map((c) => ({
+                    value: c.id,
+                    label: c.name,
+                    dotColor: c.color || (recordAs === "INCOME" ? "#10b981" : "#f97316"),
+                  })),
+                ]}
+              />
             </div>
           )}
 
