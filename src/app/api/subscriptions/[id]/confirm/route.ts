@@ -15,22 +15,24 @@ export async function POST(
 
     const sub = await db.subscription.findFirst({
       where: { id: params.id, userId: user.id },
-      include: { account: true },
+      include: { account: true, category: true },
     });
 
     if (!sub) {
-      return NextResponse.json({ success: false, error: "Langganan tidak ditemukan" }, { status: 404 });
+      return NextResponse.json({ success: false, error: "Jadwal rutin tidak ditemukan" }, { status: 404 });
     }
 
-    // Eksekusi potong saldo atomik
+    const isIncome = sub.category?.kind === "INCOME";
+
+    // Eksekusi mutasi saldo atomik (INCOME menambah saldo, EXPENSE memotong saldo)
     const trx = await LedgerService.createTransaction({
       userId: user.id,
-      type: "EXPENSE",
+      type: isIncome ? "INCOME" : "EXPENSE",
       amount: sub.amount,
       accountId: sub.accountId,
       categoryId: sub.categoryId,
       occurredAt: new Date(),
-      note: `Konfirmasi Langganan: ${sub.name}`,
+      note: isIncome ? `Konfirmasi Pemasukan Rutin: ${sub.name}` : `Konfirmasi Langganan: ${sub.name}`,
       source: "SUBSCRIPTION",
       subscriptionId: sub.id,
     });
@@ -57,7 +59,9 @@ export async function POST(
 
     return NextResponse.json({
       success: true,
-      message: `Pembayaran ${sub.name} berhasil dikonfirmasi dan saldo telah dipotong`,
+      message: isIncome
+        ? `Pemasukan ${sub.name} berhasil dikonfirmasi dan ditambahkan ke saldo ${sub.account.name}`
+        : `Pembayaran ${sub.name} berhasil dikonfirmasi dan saldo telah dipotong`,
       data: {
         transaction: {
           ...trx,

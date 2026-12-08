@@ -55,6 +55,7 @@ export default function SubscriptionModal({
 }: SubscriptionModalProps) {
   const isEdit = !!editData;
 
+  const [entryKind, setEntryKind] = useState<"EXPENSE" | "INCOME">("EXPENSE");
   const [name, setName] = useState("");
   const [amountInput, setAmountInput] = useState("");
   const [accountId, setAccountId] = useState("");
@@ -73,6 +74,8 @@ export default function SubscriptionModal({
     if (isOpen) {
       setError(null);
       if (editData) {
+        const editCat = categories.find((c) => c.id === editData.categoryId);
+        setEntryKind(editCat?.kind === "INCOME" ? "INCOME" : "EXPENSE");
         setName(editData.name);
         setAmountInput(Number(editData.amount).toLocaleString("id-ID"));
         setAccountId(editData.accountId);
@@ -84,6 +87,7 @@ export default function SubscriptionModal({
         setMonthOfYear(editData.month || 1);
         setMode(editData.mode);
       } else {
+        setEntryKind("EXPENSE");
         setName("");
         setAmountInput("");
         setScheduleType("MONTHLY_DATE");
@@ -241,9 +245,13 @@ export default function SubscriptionModal({
         <div className="flex items-center justify-between border-b border-zinc-800/80 pb-3">
           <div>
             <h2 className="text-base font-extrabold text-white">
-              {isEdit ? "Edit Langganan Rutin" : "Tambah Langganan Baru"}
+              {isEdit ? "Edit Jadwal Rutin" : "Tambah Jadwal Rutin"}
             </h2>
-            <p className="text-xs text-zinc-400 mt-0.5">Atur jadwal pemotongan saldo otomatis</p>
+            <p className="text-xs text-zinc-400 mt-0.5">
+              {entryKind === "INCOME"
+                ? "Atur jadwal pendapatan masuk otomatis (mis. Gaji)"
+                : "Atur jadwal pemotongan saldo otomatis"}
+            </p>
           </div>
           <button
             type="button"
@@ -251,6 +259,42 @@ export default function SubscriptionModal({
             className="p-1.5 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
           >
             <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Toggle Jenis Jadwal: Pengeluaran vs Pemasukan */}
+        <div className="grid grid-cols-2 gap-1.5 bg-zinc-950 p-1 rounded-2xl border border-zinc-800">
+          <button
+            type="button"
+            onClick={() => {
+              setEntryKind("EXPENSE");
+              const expCat = categories.find((c) => c.kind === "EXPENSE");
+              if (expCat) setCategoryId(expCat.id);
+            }}
+            className={`py-2 text-xs font-bold rounded-xl transition-all ${
+              entryKind === "EXPENSE"
+                ? "bg-purple-600 text-white shadow-md"
+                : "text-zinc-400 hover:text-zinc-200"
+            }`}
+          >
+            Pengeluaran Rutin
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setEntryKind("INCOME");
+              const incCat =
+                categories.find((c) => c.kind === "INCOME" && c.name.toLowerCase().includes("gaji")) ||
+                categories.find((c) => c.kind === "INCOME");
+              if (incCat) setCategoryId(incCat.id);
+            }}
+            className={`py-2 text-xs font-bold rounded-xl transition-all ${
+              entryKind === "INCOME"
+                ? "bg-emerald-500 text-black shadow-md"
+                : "text-zinc-400 hover:text-zinc-200"
+            }`}
+          >
+            Pemasukan Rutin
           </button>
         </div>
 
@@ -265,19 +309,27 @@ export default function SubscriptionModal({
           {/* Nama & Nominal */}
           <div className="bg-zinc-950/80 border border-zinc-800/80 rounded-2xl p-3.5 space-y-3">
             <div>
-              <label className="text-xs font-semibold text-zinc-300 block mb-1">Nama Layanan / Langganan</label>
+              <label className="text-xs font-semibold text-zinc-300 block mb-1">
+                {entryKind === "INCOME" ? "Nama Pendapatan Rutin" : "Nama Layanan / Langganan"}
+              </label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Contoh: Netflix, Spotify, Internet Indihome, BPJS"
+                placeholder={
+                  entryKind === "INCOME"
+                    ? "Contoh: Gaji Bulanan, Tunjangan, Pendapatan Sewa"
+                    : "Contoh: Netflix, Spotify, Internet Indihome, BPJS"
+                }
                 className="w-full bg-zinc-900 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
                 required
               />
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-zinc-300 block mb-1">Nominal Biaya / Periode</label>
+              <label className="text-xs font-semibold text-zinc-300 block mb-1">
+                {entryKind === "INCOME" ? "Nominal Masuk / Periode" : "Nominal Biaya / Periode"}
+              </label>
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-400">Rp</span>
                 <input
@@ -296,7 +348,9 @@ export default function SubscriptionModal({
           {/* Akun & Kategori */}
           <div className="bg-zinc-950/80 border border-zinc-800/80 rounded-2xl p-3.5 space-y-3">
             <div>
-              <label className="text-xs font-semibold text-zinc-300 block mb-1">Sumber Rekening / Wallet</label>
+              <label className="text-xs font-semibold text-zinc-300 block mb-1">
+                {entryKind === "INCOME" ? "Rekening / Wallet Tujuan" : "Sumber Rekening / Wallet"}
+              </label>
               <CustomSelect
                 accent="emerald"
                 value={accountId}
@@ -321,19 +375,21 @@ export default function SubscriptionModal({
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-zinc-300 block mb-1">Kategori Pengeluaran</label>
+              <label className="text-xs font-semibold text-zinc-300 block mb-1">
+                {entryKind === "INCOME" ? "Kategori Pemasukan" : "Kategori Pengeluaran"}
+              </label>
               <CustomSelect
-                accent="purple"
+                accent={entryKind === "INCOME" ? "emerald" : "purple"}
                 value={categoryId}
                 onChange={setCategoryId}
                 placeholder="Pilih Kategori..."
                 searchPlaceholder="Cari kategori..."
                 options={categories
-                  .filter((c) => c.kind === "EXPENSE")
+                  .filter((c) => c.kind === entryKind)
                   .map((c) => ({
                     value: c.id,
                     label: c.name,
-                    dotColor: "#8b5cf6",
+                    dotColor: entryKind === "INCOME" ? "#10b981" : "#8b5cf6",
                   }))}
               />
             </div>
@@ -545,7 +601,7 @@ export default function SubscriptionModal({
               ) : (
                 <>
                   <Check className="w-4 h-4 stroke-[2.5]" />
-                  <span>{isEdit ? "Update Langganan" : "Simpan Langganan"}</span>
+                  <span>{isEdit ? "Update Jadwal" : "Simpan Jadwal"}</span>
                 </>
               )}
             </button>

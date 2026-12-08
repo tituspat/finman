@@ -10,6 +10,7 @@ export default async function SubscriptionsPage() {
   let accounts: any[] = [];
   let categories: any[] = [];
   let totalMonthlyCost = BigInt(0);
+  let totalMonthlyIncome = BigInt(0);
 
   try {
     const user = await getCurrentUser();
@@ -32,7 +33,11 @@ export default async function SubscriptionsPage() {
 
       for (const s of subs) {
         if (s.status === "ACTIVE") {
-          totalMonthlyCost += s.amount;
+          if (s.category?.kind === "INCOME") {
+            totalMonthlyIncome += s.amount;
+          } else {
+            totalMonthlyCost += s.amount;
+          }
         }
       }
 
@@ -92,6 +97,7 @@ export default async function SubscriptionsPage() {
       accounts={accounts}
       categories={categories}
       totalMonthlyCost={totalMonthlyCost.toString()}
+      totalMonthlyIncome={totalMonthlyIncome.toString()}
     />
   );
 }

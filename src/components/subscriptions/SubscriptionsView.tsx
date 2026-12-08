@@ -14,6 +14,7 @@ import {
   Trash2,
   CheckCircle2,
   AlertTriangle,
+  ArrowDownLeft,
 } from "lucide-react";
 import { formatIDR, formatDateID } from "@/lib/utils";
 import SubscriptionModal, { AccountOption, CategoryOption, SubscriptionEditData } from "./SubscriptionModal";
@@ -43,6 +44,7 @@ interface SubscriptionsViewProps {
   accounts: AccountOption[];
   categories: CategoryOption[];
   totalMonthlyCost: string | number;
+  totalMonthlyIncome?: string | number;
 }
 
 export default function SubscriptionsView({
@@ -50,16 +52,19 @@ export default function SubscriptionsView({
   accounts,
   categories,
   totalMonthlyCost,
+  totalMonthlyIncome = 0,
 }: SubscriptionsViewProps) {
   const router = useRouter();
 
-  const [filterTab, setFilterTab] = useState<"ALL" | "ACTIVE" | "PAUSED">("ALL");
+  const [filterTab, setFilterTab] = useState<"ALL" | "INCOME" | "EXPENSE" | "PAUSED">("ALL");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editData, setEditData] = useState<SubscriptionEditData | null>(null);
   const [loadingId, setLoadingId] = useState<string | null>(null);
 
   const filteredSubscriptions = initialSubscriptions.filter((s) => {
     if (filterTab === "ALL") return true;
+    if (filterTab === "INCOME") return s.category?.kind === "INCOME";
+    if (filterTab === "EXPENSE") return s.category?.kind !== "INCOME";
     return s.status === filterTab;
   });
 
@@ -159,6 +164,8 @@ export default function SubscriptionsView({
   };
 
   const activeCount = initialSubscriptions.filter((s) => s.status === "ACTIVE").length;
+  const incomeCount = initialSubscriptions.filter((s) => s.category?.kind === "INCOME").length;
+  const expenseCount = initialSubscriptions.filter((s) => s.category?.kind !== "INCOME").length;
   const pausedCount = initialSubscriptions.filter((s) => s.status === "PAUSED").length;
 
   return (
@@ -166,8 +173,8 @@ export default function SubscriptionsView({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-extrabold text-white tracking-tight">Langganan Rutin</h1>
-          <p className="text-xs text-zinc-400">Pemotongan otomatis & terjadwal</p>
+          <h1 className="text-xl font-extrabold text-white tracking-tight">Jadwal Rutin</h1>
+          <p className="text-xs text-zinc-400">Pendapatan & pengeluaran otomatis terjadwal</p>
         </div>
         <button
           type="button"
@@ -183,43 +190,61 @@ export default function SubscriptionsView({
       </div>
 
       {/* Monthly Overview Card */}
-      <div className="bg-gradient-to-br from-zinc-900 to-zinc-950 border border-zinc-800 rounded-3xl p-4 shadow-xl">
-        <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">
-          Total Biaya Langganan / Bulan
-        </span>
-        <div className="flex items-baseline justify-between mt-1">
-          <h2 className="text-2xl font-extrabold text-white tracking-tight">
-            {formatIDR(Number(totalMonthlyCost))}
-          </h2>
+      <div className="bg-gradient-to-br from-zinc-900 to-zinc-950 border border-zinc-800 rounded-3xl p-4 shadow-xl space-y-3">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">
+            Ringkasan Rutin / Bulan
+          </span>
           <div className="flex items-center gap-1.5">
-            <span className="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-semibold">
+            <span className="text-[11px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full font-semibold">
               {activeCount} Aktif
             </span>
             {pausedCount > 0 && (
-              <span className="text-xs bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded-full font-medium">
+              <span className="text-[11px] bg-zinc-800 text-zinc-400 px-2 py-0.5 rounded-full font-medium">
                 {pausedCount} Dijeda
               </span>
             )}
           </div>
         </div>
-        <p className="text-[11px] text-zinc-400 mt-2">
-          Otomatis memotong saldo wallet tanpa perlu input manual.
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="bg-emerald-500/5 border border-emerald-500/20 rounded-2xl p-3">
+            <span className="text-[10px] font-semibold text-emerald-400 uppercase tracking-wider block">
+              Pendapatan Rutin
+            </span>
+            <p className="text-base font-extrabold text-emerald-400 tracking-tight mt-0.5">
+              +{formatIDR(Number(totalMonthlyIncome))}
+            </p>
+          </div>
+          <div className="bg-rose-500/5 border border-rose-500/20 rounded-2xl p-3">
+            <span className="text-[10px] font-semibold text-rose-400 uppercase tracking-wider block">
+              Pengeluaran Rutin
+            </span>
+            <p className="text-base font-extrabold text-white tracking-tight mt-0.5">
+              -{formatIDR(Number(totalMonthlyCost))}
+            </p>
+          </div>
+        </div>
+        <p className="text-[11px] text-zinc-400">
+          Otomatis menambah pemasukan rutin & memotong langganan sesuai jadwal tanggal.
         </p>
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex gap-2 py-0.5">
+      <div className="flex gap-2 py-0.5 overflow-x-auto no-scrollbar">
         {[
           { key: "ALL", label: `Semua (${initialSubscriptions.length})` },
-          { key: "ACTIVE", label: `Aktif (${activeCount})` },
-          { key: "PAUSED", label: `Dijeda (${pausedCount})` },
+          { key: "INCOME", label: `Pemasukan (${incomeCount})` },
+          { key: "EXPENSE", label: `Pengeluaran (${expenseCount})` },
+          ...(pausedCount > 0 ? [{ key: "PAUSED", label: `Dijeda (${pausedCount})` }] : []),
         ].map((tab) => (
           <button
             key={tab.key}
             onClick={() => setFilterTab(tab.key as any)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all shrink-0 ${
               filterTab === tab.key
-                ? "bg-purple-600 text-white shadow-md"
+                ? tab.key === "INCOME"
+                  ? "bg-emerald-500 text-black shadow-md"
+                  : "bg-purple-600 text-white shadow-md"
                 : "bg-zinc-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800"
             }`}
           >
@@ -232,51 +257,71 @@ export default function SubscriptionsView({
       <div className="space-y-3">
         {filteredSubscriptions.length === 0 ? (
           <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 text-center space-y-2">
-            <p className="text-xs text-zinc-400">Tidak ada langganan pada filter ini</p>
+            <p className="text-xs text-zinc-400">Tidak ada jadwal rutin pada filter ini</p>
           </div>
         ) : (
           filteredSubscriptions.map((sub) => {
             const isActive = sub.status === "ACTIVE";
-            const isPaused = sub.status === "PAUSED";
+            const isIncome = sub.category?.kind === "INCOME";
             const countdown = getDaysCountdown(sub.nextRunDate);
 
             return (
               <div
                 key={sub.id}
                 className={`bg-zinc-900 border rounded-3xl p-4 space-y-3 transition-colors ${
-                  isActive ? "border-zinc-800" : "border-zinc-800/60 opacity-75"
+                  isActive
+                    ? isIncome
+                      ? "border-emerald-500/25"
+                      : "border-zinc-800"
+                    : "border-zinc-800/60 opacity-75"
                 }`}
               >
                 {/* Top Info */}
-                <div className="flex items-start justify-between">
+                <div className="flex items-start justify-between gap-2">
                   <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-purple-500/10 text-purple-400 flex items-center justify-center flex-shrink-0 mt-0.5">
-                      <Repeat className="w-5 h-5" />
+                    <div
+                      className={`w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0 mt-0.5 ${
+                        isIncome
+                          ? "bg-emerald-500/15 text-emerald-400"
+                          : "bg-purple-500/10 text-purple-400"
+                      }`}
+                    >
+                      {isIncome ? <ArrowDownLeft className="w-5 h-5" /> : <Repeat className="w-5 h-5" />}
                     </div>
                     <div>
-                      <div className="flex items-center gap-2 flex-wrap">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <h3 className="text-sm font-bold text-white">{sub.name}</h3>
                         <span
                           className={`text-[9px] px-1.5 py-0.5 rounded font-semibold ${
+                            isIncome
+                              ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/25"
+                              : "bg-purple-500/15 text-purple-300 border border-purple-500/25"
+                          }`}
+                        >
+                          {isIncome ? "Pemasukan" : "Pengeluaran"}
+                        </span>
+                        <span
+                          className={`text-[9px] px-1.5 py-0.5 rounded font-semibold ${
                             isActive
-                              ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                              ? "bg-zinc-800 text-zinc-300"
                               : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
                           }`}
                         >
-                          {isActive ? "Aktif" : "Dijeda"}
-                        </span>
-                        <span className="text-[9px] bg-zinc-800 text-zinc-300 px-1.5 py-0.5 rounded font-medium">
-                          {sub.mode || "AUTO"}
+                          {isActive ? sub.mode || "AUTO" : "Dijeda"}
                         </span>
                       </div>
                       <p className="text-[11px] text-zinc-400 mt-0.5">
+                        {isIncome ? "Masuk ke " : ""}
                         {sub.account?.name} • {getScheduleLabel(sub)}
                       </p>
                     </div>
                   </div>
 
-                  <div className="text-right">
-                    <p className="text-sm font-black text-white">{formatIDR(Number(sub.amount))}</p>
+                  <div className="text-right shrink-0">
+                    <p className={`text-sm font-black ${isIncome ? "text-emerald-400" : "text-white"}`}>
+                      {isIncome ? "+" : "-"}
+                      {formatIDR(Number(sub.amount))}
+                    </p>
                     <p className="text-[10px] text-zinc-500">per periode</p>
                   </div>
                 </div>

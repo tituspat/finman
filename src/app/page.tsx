@@ -47,9 +47,9 @@ export default async function DashboardPage() {
         }),
         db.subscription.findMany({
           where: { userId: user.id, status: "ACTIVE" },
-          include: { account: true },
+          include: { account: true, category: true },
           orderBy: { nextRunDate: "asc" },
-          take: 3,
+          take: 5,
         }),
         db.transaction.findMany({
           where: { userId: user.id, deletedAt: null },
@@ -94,6 +94,7 @@ export default async function DashboardPage() {
         amount: s.amount,
         nextRunDate: s.nextRunDate,
         accountName: s.account.name,
+        kind: s.category?.kind || "EXPENSE",
       }));
 
       recentTransactions = recentTrx;

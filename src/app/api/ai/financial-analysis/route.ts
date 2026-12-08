@@ -52,7 +52,7 @@ export async function POST(request: Request) {
         }),
         db.subscription.findMany({
           where: { userId: user.id, status: "ACTIVE" },
-          include: { account: true },
+          include: { account: true, category: true },
         }),
         AnalyticsService.getMonthlyFinancialReport(user.id, currentMonth),
         db.transaction.findMany({
@@ -129,12 +129,23 @@ export async function POST(request: Request) {
         sisaTenorBulan: i.tenorMonths - i.currentTenor,
         totalTenor: i.tenorMonths,
       })),
-      langgananRutinAktif: subscriptions.map((s) => ({
-        nama: s.name,
-        biaya: formatIDR(s.amount),
-        akunPembayar: s.account.name,
-        jadwalTagihBerikutnya: s.nextRunDate.toISOString().substring(0, 10),
-      })),
+      pendapatanRutinTerjadwal: subscriptions
+        .filter((s) => s.category?.kind === "INCOME")
+        .map((s) => ({
+          nama: s.name,
+          nominal: formatIDR(s.amount),
+          rekeningTujuan: s.account.name,
+          tanggalMasukBulanan: s.dayOfMonth || null,
+          jadwalMasukBerikutnya: s.nextRunDate.toISOString().substring(0, 10),
+        })),
+      langgananRutinAktif: subscriptions
+        .filter((s) => s.category?.kind !== "INCOME")
+        .map((s) => ({
+          nama: s.name,
+          biaya: formatIDR(s.amount),
+          akunPembayar: s.account.name,
+          jadwalTagihBerikutnya: s.nextRunDate.toISOString().substring(0, 10),
+        })),
       rincianPengeluaranPerKategori: monthlyReport.categoryBreakdown.map((c) => ({
         kategori: c.categoryName,
         kelompok503020: c.budgetGroup || "WANTS",

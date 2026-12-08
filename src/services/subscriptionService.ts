@@ -22,6 +22,7 @@ export class SubscriptionService {
       },
       include: {
         account: true,
+        category: true,
       },
     });
 
@@ -55,11 +56,14 @@ export class SubscriptionService {
           continue;
         }
 
+        const isIncome = sub.category?.kind === "INCOME";
+        const trxType = isIncome ? "INCOME" : "EXPENSE";
+
         if (sub.mode === "AUTO") {
-          // 2. Eksekusi Auto-Post transaksi via LedgerService (saldo tetap terpotong meski minus)
+          // 2. Eksekusi Auto-Post transaksi via LedgerService (INCOME menambah saldo, EXPENSE memotong saldo)
           const trx = await LedgerService.createTransaction({
             userId: sub.userId,
-            type: "EXPENSE",
+            type: trxType,
             amount: sub.amount,
             accountId: sub.accountId,
             categoryId: sub.categoryId,
@@ -96,8 +100,10 @@ export class SubscriptionService {
             data: {
               userId: sub.userId,
               type: "SUBSCRIPTION_POSTED",
-              title: "Langganan Tercatat",
-              body: `${sub.name} sebesar Rp ${sub.amount.toLocaleString("id-ID")} telah dipotong dari ${sub.account.name}.`,
+              title: isIncome ? "Pendapatan Rutin Masuk" : "Langganan Tercatat",
+              body: isIncome
+                ? `${sub.name} sebesar Rp ${sub.amount.toLocaleString("id-ID")} telah ditambahkan ke ${sub.account.name}.`
+                : `${sub.name} sebesar Rp ${sub.amount.toLocaleString("id-ID")} telah dipotong dari ${sub.account.name}.`,
               refType: "SUBSCRIPTION",
               refId: sub.id,
             },
@@ -127,8 +133,10 @@ export class SubscriptionService {
             data: {
               userId: sub.userId,
               type: "SUBSCRIPTION_CONFIRMATION_REQUIRED",
-              title: "Konfirmasi Langganan",
-              body: `Pembayaran ${sub.name} sebesar Rp ${sub.amount.toLocaleString("id-ID")} menunggu konfirmasi Anda.`,
+              title: isIncome ? "Konfirmasi Pendapatan Rutin" : "Konfirmasi Langganan",
+              body: isIncome
+                ? `Pemasukan ${sub.name} sebesar Rp ${sub.amount.toLocaleString("id-ID")} ke ${sub.account.name} menunggu konfirmasi Anda.`
+                : `Pembayaran ${sub.name} sebesar Rp ${sub.amount.toLocaleString("id-ID")} menunggu konfirmasi Anda.`,
               refType: "SUBSCRIPTION",
               refId: sub.id,
             },
