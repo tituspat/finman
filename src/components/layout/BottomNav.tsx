@@ -21,7 +21,7 @@ export default function BottomNav({ onOpenQuickAdd }: BottomNavProps) {
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-zinc-950/95 backdrop-blur-lg border-t border-zinc-800 max-w-[480px] mx-auto px-2 py-1.5 flex items-center justify-around">
+    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-zinc-950/95 backdrop-blur-lg border-t border-zinc-800 max-w-[480px] mx-auto px-2 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] flex items-center justify-around">
       {navItems.map((item, idx) => {
         const Icon = item.icon;
         const isActive = pathname === item.href;

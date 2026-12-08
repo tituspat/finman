@@ -122,7 +122,7 @@ export default function NewAccountPage() {
   };
 
   return (
-    <div className="space-y-4 pb-12">
+    <div className="space-y-4 pb-24">
       {/* Top Bar */}
       <div className="flex items-center gap-3">
         <Link

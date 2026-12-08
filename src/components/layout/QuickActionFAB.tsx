@@ -42,7 +42,7 @@ export default function QuickActionFAB() {
         type="button"
         onClick={handleOpen}
         aria-label="Catat Transaksi Cepat"
-        className="fixed bottom-[4.25rem] right-4 sm:right-[calc(50%-220px)] z-40 w-12 h-12 rounded-full bg-emerald-500 hover:bg-emerald-400 text-black shadow-xl shadow-emerald-500/20 flex items-center justify-center transition-transform hover:scale-105 active:scale-95 group"
+        className="fixed bottom-[4.5rem] right-4 sm:right-[calc(50%-220px)] z-30 w-12 h-12 rounded-full bg-emerald-500 hover:bg-emerald-400 text-black shadow-xl shadow-emerald-500/20 flex items-center justify-center transition-transform hover:scale-105 active:scale-95 group"
       >
         <Plus className="w-6 h-6 stroke-[2.5] transition-transform group-hover:rotate-90 duration-200" />
       </button>

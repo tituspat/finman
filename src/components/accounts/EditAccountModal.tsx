@@ -138,37 +138,47 @@ export default function EditAccountModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="edit-account-title"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-3"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !loading && !archiving) onClose();
+      }}
+      className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4"
     >
-      <div className="w-full max-w-[440px] bg-zinc-900 border border-zinc-800 rounded-3xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto space-y-4">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
-          <div>
-            <h2 id="edit-account-title" className="text-sm font-extrabold text-white">
-              Edit Detail Akun
-            </h2>
-            <p className="text-[11px] text-zinc-400">
-              Ubah nama, institusi, pengaturan tampilan, atau arsipkan
-            </p>
+      <div className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[88dvh] flex flex-col overflow-hidden">
+        {/* Sticky Header */}
+        <div className="px-5 pt-3 pb-3 border-b border-zinc-800/80 shrink-0">
+          <div className="flex justify-center mb-2.5 sm:hidden">
+            <span className="w-10 h-1 rounded-full bg-zinc-700" />
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Tutup modal"
-            className="p-1.5 rounded-xl bg-zinc-800 text-zinc-400 hover:text-white transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 id="edit-account-title" className="text-sm font-extrabold text-white">
+                Edit Detail Akun
+              </h2>
+              <p className="text-[11px] text-zinc-400">
+                Ubah nama, institusi, pengaturan tampilan, atau arsipkan
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup modal"
+              className="p-1.5 rounded-xl bg-zinc-800 text-zinc-400 hover:text-white transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
-        {error && (
-          <div className="flex items-start gap-2 p-3 bg-rose-500/10 border border-rose-500/30 rounded-2xl text-xs text-rose-300">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{error}</span>
-          </div>
-        )}
+        {/* Scrollable Body */}
+        <div className="flex-1 overflow-y-auto no-scrollbar px-5 py-4 space-y-4">
+          {error && (
+            <div className="flex items-start gap-2 p-3 bg-rose-500/10 border border-rose-500/30 rounded-2xl text-xs text-rose-300">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
+          )}
 
-        <form onSubmit={handleSave} className="space-y-3.5">
+          <form id="edit-account-form" onSubmit={handleSave} className="space-y-3.5">
           {/* Nama Akun */}
           <div>
             <label className="text-xs font-semibold text-zinc-300 block mb-1">
@@ -324,59 +334,72 @@ export default function EditAccountModal({
             </div>
           )}
 
-          {/* Save Button */}
+          </form>
+
+          {/* Danger Zone: Soft-Archive Account */}
+          <div className="pt-3 border-t border-zinc-800/80 space-y-2">
+            {!confirmArchive ? (
+              <button
+                type="button"
+                onClick={() => setConfirmArchive(true)}
+                className="w-full py-2.5 px-3 rounded-2xl bg-rose-500/10 hover:bg-rose-500/15 border border-rose-500/20 text-rose-400 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <Archive className="w-3.5 h-3.5" />
+                <span>Arsipkan Akun Ini</span>
+              </button>
+            ) : (
+              <div className="p-3 rounded-2xl bg-rose-950/40 border border-rose-500/30 space-y-2.5">
+                <div className="flex items-start gap-2 text-xs text-rose-200">
+                  <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-bold">Arsipkan akun &quot;{account.name}&quot;?</p>
+                    <p className="text-[11px] text-rose-300/80 mt-0.5">
+                      Akun akan disembunyikan dari daftar aktif & saldo, namun seluruh riwayat transaksi lama tetap tersimpan aman.
+                    </p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmArchive(false)}
+                    disabled={archiving}
+                    className="py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleArchive}
+                    disabled={archiving}
+                    className="py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold disabled:opacity-50"
+                  >
+                    {archiving ? "Mengarsipkan..." : "Ya, Arsipkan"}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Sticky Bottom Action Bar */}
+        <div className="shrink-0 bg-zinc-900/95 backdrop-blur-md border-t border-zinc-800/80 px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={loading || archiving}
+            className="px-4 py-3 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold transition-colors disabled:opacity-50"
+          >
+            Batal
+          </button>
           <button
             type="submit"
+            form="edit-account-form"
             disabled={loading || archiving}
-            className="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs shadow-lg flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+            className="flex-1 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs shadow-lg flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
           >
             <Check className="w-4 h-4 stroke-[2.5]" />
             <span>{loading ? "Menyimpan..." : "Simpan Perubahan"}</span>
           </button>
-        </form>
-
-        {/* Danger Zone: Soft-Archive Account */}
-        <div className="pt-3 border-t border-zinc-800/80 space-y-2">
-          {!confirmArchive ? (
-            <button
-              type="button"
-              onClick={() => setConfirmArchive(true)}
-              className="w-full py-2.5 px-3 rounded-2xl bg-rose-500/10 hover:bg-rose-500/15 border border-rose-500/20 text-rose-400 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
-            >
-              <Archive className="w-3.5 h-3.5" />
-              <span>Arsipkan Akun Ini</span>
-            </button>
-          ) : (
-            <div className="p-3 rounded-2xl bg-rose-950/40 border border-rose-500/30 space-y-2.5">
-              <div className="flex items-start gap-2 text-xs text-rose-200">
-                <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                <div>
-                  <p className="font-bold">Arsipkan akun &quot;{account.name}&quot;?</p>
-                  <p className="text-[11px] text-rose-300/80 mt-0.5">
-                    Akun akan disembunyikan dari daftar aktif & saldo, namun seluruh riwayat transaksi lama tetap tersimpan aman.
-                  </p>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setConfirmArchive(false)}
-                  disabled={archiving}
-                  className="py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold"
-                >
-                  Batal
-                </button>
-                <button
-                  type="button"
-                  onClick={handleArchive}
-                  disabled={archiving}
-                  className="py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold disabled:opacity-50"
-                >
-                  {archiving ? "Mengarsipkan..." : "Ya, Arsipkan"}
-                </button>
-              </div>
-            </div>
-          )}
         </div>
       </div>
     </div>

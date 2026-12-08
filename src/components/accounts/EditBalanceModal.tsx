@@ -168,10 +168,20 @@ export default function EditBalanceModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto no-scrollbar shadow-2xl">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-zinc-800/80 pb-3">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !loading) onClose();
+      }}
+      className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200"
+    >
+      <div className="w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-t-3xl sm:rounded-3xl flex flex-col max-h-[88dvh] shadow-2xl overflow-hidden">
+        {/* Mobile drag handle */}
+        <div className="flex justify-center pt-2.5 pb-1 sm:hidden shrink-0">
+          <span className="w-10 h-1 rounded-full bg-zinc-700" />
+        </div>
+
+        {/* Sticky Header */}
+        <div className="flex items-center justify-between border-b border-zinc-800/80 px-5 pt-2 sm:pt-5 pb-3 shrink-0">
           <div>
             <div className="flex items-center gap-2">
               <span className="p-1.5 rounded-xl bg-zinc-800 text-emerald-400">
@@ -186,11 +196,14 @@ export default function EditBalanceModal({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Tutup modal"
             className="p-1.5 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
+
+        <div className="flex-1 overflow-y-auto no-scrollbar px-5 pt-4 space-y-4">
 
         {error && (
           <div className="flex items-center gap-2 p-3 bg-rose-500/10 border border-rose-500/20 text-rose-400 rounded-2xl text-xs">
@@ -397,20 +410,20 @@ export default function EditBalanceModal({
             />
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex gap-2 pt-1">
+          {/* Sticky Action Buttons */}
+          <div className="sticky bottom-0 -mx-5 px-5 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] bg-zinc-900/95 backdrop-blur-md border-t border-zinc-800/80 flex gap-2.5">
             <button
               type="button"
               onClick={onClose}
               disabled={loading}
-              className="flex-1 py-3 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold text-xs rounded-xl transition-colors"
+              className="flex-1 py-3 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold text-xs rounded-2xl transition-colors"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 py-3 bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs rounded-xl shadow-lg transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
+              className="flex-[1.5] py-3 bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs rounded-2xl shadow-lg transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
             >
               {loading ? (
                 <span>Menyimpan...</span>
@@ -423,6 +436,7 @@ export default function EditBalanceModal({
             </button>
           </div>
         </form>
+        </div>
       </div>
     </div>
   );
