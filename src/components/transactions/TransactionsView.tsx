@@ -13,6 +13,7 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
+  Tag,
 } from "lucide-react";
 import { formatIDR, formatDateID } from "@/lib/utils";
 import TransactionModal, {
@@ -22,7 +23,9 @@ import TransactionModal, {
 } from "./TransactionModal";
 import TransactionDetailModal from "./TransactionDetailModal";
 import MoneyManagerImportModal from "./MoneyManagerImportModal";
+import CategoryManageModal from "@/components/categories/CategoryManageModal";
 import CustomSelect from "@/components/ui/CustomSelect";
+import { buildCategorySelectOptions } from "@/lib/categories";
 
 interface TransactionItem {
   id: string;
@@ -112,6 +115,7 @@ export default function TransactionsView({
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [selectedTrx, setSelectedTrx] = useState<TransactionItem | null>(null);
   const [editTrx, setEditTrx] = useState<TransactionEditData | null>(null);
 
@@ -252,12 +256,22 @@ export default function TransactionsView({
         <div className="flex items-center gap-2">
           <button
             type="button"
+            onClick={() => setIsCategoryModalOpen(true)}
+            title="Kelola Kategori & Sub-Kategori"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 bg-zinc-800 hover:bg-zinc-750 text-zinc-200 font-semibold text-xs rounded-xl border border-zinc-700 transition-colors"
+          >
+            <Tag className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Kategori</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setIsImportModalOpen(true)}
             title="Impor dari Money Manager"
             className="flex items-center gap-1.5 px-2.5 py-1.5 bg-zinc-800 hover:bg-zinc-750 text-purple-400 font-semibold text-xs rounded-xl border border-zinc-700 transition-colors"
           >
             <UploadCloud className="w-3.5 h-3.5" />
-            <span className="hidden xs:inline">Impor MM</span>
+            <span className="hidden sm:inline">Impor</span>
           </button>
 
           <button
@@ -462,16 +476,11 @@ export default function TransactionsView({
           value={activeCategoryId}
           onChange={(val) => navigateWithParams({ categoryId: val, page: 1 })}
           placeholder="Semua Kategori"
-          searchPlaceholder="Cari kategori..."
+          searchPlaceholder="Cari kategori / sub-kategori..."
           ariaLabel="Filter kategori"
           options={[
             { value: "", label: "Semua Kategori" },
-            ...categories.map((c) => ({
-              value: c.id,
-              label: c.name,
-              badge: c.kind === "INCOME" ? "Masuk" : "Keluar",
-              dotColor: c.color || (c.kind === "INCOME" ? "#10b981" : "#f97316"),
-            })),
+            ...buildCategorySelectOptions(categories),
           ]}
         />
       </div>
@@ -723,6 +732,14 @@ export default function TransactionsView({
       <MoneyManagerImportModal
         isOpen={isImportModalOpen}
         onClose={() => setIsImportModalOpen(false)}
+        onSuccess={handleModalSuccess}
+      />
+
+      {/* Category & Sub-Category Manager Modal */}
+      <CategoryManageModal
+        isOpen={isCategoryModalOpen}
+        onClose={() => setIsCategoryModalOpen(false)}
+        categories={categories}
         onSuccess={handleModalSuccess}
       />
     </div>

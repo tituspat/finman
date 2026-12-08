@@ -4,11 +4,14 @@ import React, { useState } from "react";
 import { X, Check, Copy, AlertCircle, PieChart } from "lucide-react";
 import { formatIDR } from "@/lib/utils";
 import CustomSelect from "@/components/ui/CustomSelect";
+import { buildCategoryTree } from "@/lib/categories";
 
 interface CategoryOption {
   id: string;
   name: string;
   kind: "INCOME" | "EXPENSE";
+  parentId?: string | null;
+  color?: string | null;
 }
 
 interface AllocationSettingModalProps {
@@ -32,7 +35,15 @@ export default function AllocationSettingModal({
   currentAllocations,
   targetMonth,
 }: AllocationSettingModalProps) {
-  const expenseCategories = categories.filter((c) => c.kind === "EXPENSE");
+  const expenseTree = buildCategoryTree(categories, "EXPENSE");
+  const expenseCategories = expenseTree.flatMap((parent) => [
+    { ...parent, displayName: parent.name, isSub: false },
+    ...parent.children.map((child) => ({
+      ...child,
+      displayName: `${parent.name} › ${child.name}`,
+      isSub: true,
+    })),
+  ]);
 
   // State mapping categoryId -> { amount: string, budgetGroup: "NEEDS" | "WANTS" | "SAVINGS_DEBT" }
   const [allocationInputs, setAllocationInputs] = useState<Record<string, { amount: string; group: string }>>(() => {
@@ -209,7 +220,9 @@ export default function AllocationSettingModal({
                   className="p-3 bg-zinc-950/60 border border-zinc-800/60 rounded-2xl space-y-2 text-xs"
                 >
                   <div className="flex justify-between items-center gap-2">
-                    <span className="font-bold text-white truncate">{cat.name}</span>
+                    <span className={`truncate ${cat.isSub ? "font-medium text-zinc-300 pl-2" : "font-bold text-white"}`}>
+                      {cat.displayName}
+                    </span>
                     <div className="w-40 shrink-0">
                       <CustomSelect
                         size="sm"

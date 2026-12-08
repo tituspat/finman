@@ -85,6 +85,8 @@ export default async function SubscriptionsPage() {
         id: c.id,
         name: c.name,
         kind: c.kind,
+        parentId: c.parentId,
+        color: c.color,
       }));
     }
   } catch (err) {

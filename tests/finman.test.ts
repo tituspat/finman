@@ -21,6 +21,13 @@ import { db, normalizeDatabaseUrl } from "../src/lib/db";
 // ============================================================================
 // 1. UTILITIES & FORMATTING TESTS
 // ============================================================================
+import {
+  buildCategoryTree,
+  buildCategorySelectOptions,
+  formatCategoryDisplayName,
+  RECOMMENDED_CATEGORY_TREE,
+} from "../src/lib/categories";
+
 describe("1. Utilities & Formatting (src/lib/utils.ts)", () => {
   test("formatIDR memformat angka positif, negatif, nol, BigInt, dan string", () => {
     assert.equal(formatIDR(1500000), "Rp 1.500.000");
@@ -689,5 +696,49 @@ describe("6. LedgerService & AnalyticsService (In-Memory Mocked DB)", () => {
     assert.equal(trend[5].income, BigInt(10_000_000));
     assert.equal(trend[5].expense, BigInt(3_000_000));
     assert.equal(trend[5].net, BigInt(7_000_000));
+  });
+});
+
+// ============================================================================
+// 7. Category & Sub-Category Hierarchy (src/lib/categories.ts)
+// ============================================================================
+describe("7. Category & Sub-Category Hierarchy (src/lib/categories.ts)", () => {
+  const sampleCategories = [
+    { id: "p-pacar", name: "Pacar / Pasangan", kind: "EXPENSE" as const, parentId: null, color: "#ec4899" },
+    { id: "c-kencan", name: "Kencan & Makan", kind: "EXPENSE" as const, parentId: "p-pacar", color: "#ec4899" },
+    { id: "c-kado", name: "Kado & Kejutan", kind: "EXPENSE" as const, parentId: "p-pacar", color: null },
+    { id: "p-makan", name: "Makan & Minum", kind: "EXPENSE" as const, parentId: null, color: "#f97316" },
+    { id: "c-harian", name: "Makan Harian", kind: "EXPENSE" as const, parentId: "p-makan", color: "#f97316" },
+    { id: "p-gaji", name: "Gaji Bulanan", kind: "INCOME" as const, parentId: null, color: "#10b981" },
+  ];
+
+  test("buildCategoryTree mengelompokkan sub-kategori di bawah induknya dan memfilter kind", () => {
+    const expTree = buildCategoryTree(sampleCategories, "EXPENSE");
+    assert.equal(expTree.length, 2);
+    assert.equal(expTree[0].name, "Makan & Minum");
+    assert.equal(expTree[0].children.length, 1);
+    assert.equal(expTree[1].name, "Pacar / Pasangan");
+    assert.equal(expTree[1].children.length, 2);
+    assert.equal(expTree[1].children[0].name, "Kado & Kejutan");
+    assert.equal(expTree[1].children[1].name, "Kencan & Makan");
+  });
+
+  test("buildCategorySelectOptions memformat label Induk › Sub-Kategori dan mewarisi warna induk", () => {
+    const opts = buildCategorySelectOptions(sampleCategories, "EXPENSE");
+    assert.equal(opts.length, 5);
+    const pacarParent = opts.find((o) => o.value === "p-pacar");
+    const kadoSub = opts.find((o) => o.value === "c-kado");
+    assert.equal(pacarParent?.badge, "Utama");
+    assert.equal(kadoSub?.label, "Pacar / Pasangan › Kado & Kejutan");
+    assert.equal(kadoSub?.dotColor, "#ec4899");
+  });
+
+  test("formatCategoryDisplayName dan RECOMMENDED_CATEGORY_TREE valid & tidak kosong", () => {
+    assert.equal(
+      formatCategoryDisplayName({ name: "Kopi & Jajan", parent: { name: "Makan & Minum" } }),
+      "Makan & Minum › Kopi & Jajan"
+    );
+    assert.equal(formatCategoryDisplayName({ name: "Kesehatan", parent: null }), "Kesehatan");
+    assert.ok(RECOMMENDED_CATEGORY_TREE.some((c) => c.name === "Pacar / Pasangan" && c.children.length >= 3));
   });
 });

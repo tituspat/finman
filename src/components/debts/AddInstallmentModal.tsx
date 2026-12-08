@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { X, Check, Layers, AlertCircle } from "lucide-react";
 import { formatIDR } from "@/lib/utils";
 import CustomSelect from "@/components/ui/CustomSelect";
+import { buildCategorySelectOptions } from "@/lib/categories";
 
 interface AccountOption {
   id: string;
@@ -16,6 +17,8 @@ interface CategoryOption {
   id: string;
   name: string;
   kind: "INCOME" | "EXPENSE";
+  parentId?: string | null;
+  color?: string | null;
 }
 
 interface AddInstallmentModalProps {
@@ -186,15 +189,9 @@ export default function AddInstallmentModal({
                 accent="amber"
                 value={categoryId}
                 onChange={setCategoryId}
-                placeholder="Pilih Kategori..."
-                searchPlaceholder="Cari kategori..."
-                options={categories
-                  .filter((c) => c.kind === "EXPENSE")
-                  .map((c) => ({
-                    value: c.id,
-                    label: c.name,
-                    dotColor: "#f59e0b",
-                  }))}
+                placeholder="Pilih Kategori / Sub-Kategori..."
+                searchPlaceholder="Cari kategori / sub-kategori..."
+                options={buildCategorySelectOptions(categories, "EXPENSE")}
               />
             </div>
           </div>

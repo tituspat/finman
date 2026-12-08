@@ -5,6 +5,7 @@ import { X, Calendar, Check, AlertCircle, Clock, ShieldCheck, HelpCircle } from 
 import { formatIDR, formatDateID } from "@/lib/utils";
 import { calculateNextOccurrence, ScheduleType } from "@/lib/recurrence";
 import CustomSelect from "@/components/ui/CustomSelect";
+import { buildCategorySelectOptions } from "@/lib/categories";
 
 export interface AccountOption {
   id: string;
@@ -18,6 +19,8 @@ export interface CategoryOption {
   id: string;
   name: string;
   kind: "INCOME" | "EXPENSE";
+  parentId?: string | null;
+  color?: string | null;
 }
 
 export interface SubscriptionEditData {
@@ -382,15 +385,9 @@ export default function SubscriptionModal({
                 accent={entryKind === "INCOME" ? "emerald" : "purple"}
                 value={categoryId}
                 onChange={setCategoryId}
-                placeholder="Pilih Kategori..."
-                searchPlaceholder="Cari kategori..."
-                options={categories
-                  .filter((c) => c.kind === entryKind)
-                  .map((c) => ({
-                    value: c.id,
-                    label: c.name,
-                    dotColor: entryKind === "INCOME" ? "#10b981" : "#8b5cf6",
-                  }))}
+                placeholder="Pilih Kategori / Sub-Kategori..."
+                searchPlaceholder="Cari kategori / sub-kategori..."
+                options={buildCategorySelectOptions(categories, entryKind)}
               />
             </div>
           </div>

@@ -65,6 +65,8 @@ export default async function DebtsPage() {
         id: c.id,
         name: c.name,
         kind: c.kind,
+        parentId: c.parentId,
+        color: c.color,
       }));
 
       installments = insts.map((i) => {

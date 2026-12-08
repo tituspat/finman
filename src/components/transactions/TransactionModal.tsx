@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { X, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Check, AlertCircle, Calendar, CreditCard } from "lucide-react";
+import React, { useState, useEffect, useMemo } from "react";
+import { X, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Check, AlertCircle, Calendar, CreditCard, Tag } from "lucide-react";
 import { formatIDR } from "@/lib/utils";
 import CustomSelect from "@/components/ui/CustomSelect";
+import CategoryManageModal from "@/components/categories/CategoryManageModal";
+import { buildCategorySelectOptions } from "@/lib/categories";
 
 export interface AccountOption {
   id: string;
@@ -18,6 +20,7 @@ export interface CategoryOption {
   id: string;
   name: string;
   kind: "INCOME" | "EXPENSE";
+  parentId?: string | null;
   icon?: string | null;
   color?: string | null;
 }
@@ -68,6 +71,29 @@ export default function TransactionModal({
   const [adminFeeInput, setAdminFeeInput] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const [localCategories, setLocalCategories] = useState<CategoryOption[]>(categories);
+  const [isCategoryManageOpen, setIsCategoryManageOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    setLocalCategories(categories);
+  }, [categories]);
+
+  const categorySelectOptions = useMemo(() => {
+    if (type === "TRANSFER") return [];
+    return buildCategorySelectOptions(localCategories, type);
+  }, [localCategories, type]);
+
+  const refreshLocalCategories = async () => {
+    try {
+      const res = await fetch("/api/categories", { cache: "no-store" });
+      const json = await res.json();
+      if (json?.success && Array.isArray(json.data)) {
+        setLocalCategories(json.data);
+      }
+    } catch {
+      // ignore
+    }
+  };
 
   const isEdit = !!editData;
 
@@ -418,20 +444,26 @@ export default function TransactionModal({
           {/* Kategori Select (Khusus EXPENSE & INCOME) */}
           {type !== "TRANSFER" && (
             <div className="bg-zinc-950/80 border border-zinc-800/80 rounded-2xl p-3.5 space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-300 block">
-                Kategori {type === "EXPENSE" ? "Pengeluaran" : "Pemasukan"}
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-zinc-300">
+                  Kategori {type === "EXPENSE" ? "Pengeluaran" : "Pemasukan"}
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setIsCategoryManageOpen(true)}
+                  className="flex items-center gap-1 text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 transition-colors"
+                >
+                  <Tag className="w-3 h-3" />
+                  <span>Kelola</span>
+                </button>
+              </div>
               <CustomSelect
                 value={categoryId}
                 onChange={setCategoryId}
-                placeholder="Pilih Kategori..."
+                placeholder="Pilih Kategori / Sub-Kategori..."
                 accent={type === "INCOME" ? "emerald" : "rose"}
-                searchPlaceholder="Cari kategori..."
-                options={filteredCategories.map((c) => ({
-                  value: c.id,
-                  label: c.name,
-                  dotColor: c.color || (type === "INCOME" ? "#10b981" : "#f97316"),
-                }))}
+                searchPlaceholder="Cari kategori atau sub-kategori..."
+                options={categorySelectOptions}
               />
             </div>
           )}
@@ -496,6 +528,18 @@ export default function TransactionModal({
         </form>
         </div>
       </div>
+
+      {/* Inline Category & Sub-category Manager */}
+      <CategoryManageModal
+        isOpen={isCategoryManageOpen}
+        onClose={() => setIsCategoryManageOpen(false)}
+        categories={localCategories}
+        defaultKind={type === "INCOME" ? "INCOME" : "EXPENSE"}
+        onSuccess={() => {
+          refreshLocalCategories();
+          onSuccess();
+        }}
+      />
     </div>
   );
 }

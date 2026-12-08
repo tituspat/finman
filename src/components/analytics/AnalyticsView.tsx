@@ -63,7 +63,13 @@ interface AnalyticsViewProps {
     expenseDistribution?: ExpenseSlice[];
   };
   trend?: MonthlyTrendPoint[];
-  categories: { id: string; name: string; kind: "INCOME" | "EXPENSE" }[];
+  categories: {
+    id: string;
+    name: string;
+    kind: "INCOME" | "EXPENSE";
+    parentId?: string | null;
+    color?: string | null;
+  }[];
   currentMonth?: string;
 }
 
@@ -126,8 +132,8 @@ export default function AnalyticsView({
             onClick={() => setIsCategoryModalOpen(true)}
             className="flex items-center gap-1.5 px-2.5 py-1.5 bg-zinc-800 hover:bg-zinc-750 text-zinc-300 font-semibold text-xs rounded-xl border border-zinc-700 transition-colors"
           >
-            <Tag className="w-3.5 h-3.5" />
-            <span className="hidden xs:inline">Kategori</span>
+            <Tag className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Kategori</span>
           </button>
           <button
             type="button"

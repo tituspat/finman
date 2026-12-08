@@ -72,7 +72,12 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
       }
 
       if (activeCategoryId) {
-        andConditions.push({ categoryId: activeCategoryId });
+        andConditions.push({
+          OR: [
+            { categoryId: activeCategoryId },
+            { category: { parentId: activeCategoryId } },
+          ],
+        });
       }
 
       if (activeQuery) {
@@ -82,6 +87,7 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
             { account: { name: { contains: activeQuery, mode: "insensitive" } } },
             { toAccount: { name: { contains: activeQuery, mode: "insensitive" } } },
             { category: { name: { contains: activeQuery, mode: "insensitive" } } },
+            { category: { parent: { name: { contains: activeQuery, mode: "insensitive" } } } },
           ],
         });
       }
@@ -114,7 +120,7 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
         orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }],
         take: PAGE_SIZE,
         skip: (safePage - 1) * PAGE_SIZE,
-        include: { account: true, toAccount: true, category: true },
+        include: { account: true, toAccount: true, category: { include: { parent: true } } },
       });
 
       for (const g of groupedTotals) {
@@ -152,10 +158,13 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
         category: t.category
           ? {
               id: t.category.id,
-              name: t.category.name,
+              name: t.category.parent
+                ? `${t.category.parent.name} › ${t.category.name}`
+                : t.category.name,
               kind: t.category.kind,
+              parentId: t.category.parentId,
               icon: t.category.icon,
-              color: t.category.color,
+              color: t.category.color || t.category.parent?.color || null,
             }
           : null,
       }));
@@ -173,6 +182,7 @@ export default async function TransactionsPage({ searchParams }: TransactionsPag
         id: c.id,
         name: c.name,
         kind: c.kind,
+        parentId: c.parentId,
         icon: c.icon,
         color: c.color,
       }));

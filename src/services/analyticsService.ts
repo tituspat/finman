@@ -47,19 +47,20 @@ export class AnalyticsService {
     const today = new Date();
     const currentMonthStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
 
-    // 1. Ambil seluruh transaksi bulan target
+    // 1. Ambil seluruh transaksi bulan target (termasuk induk kategori jika sub-kategori)
     const transactions = await db.transaction.findMany({
       where: {
         userId,
         deletedAt: null,
         occurredAt: { gte: startDate, lte: endDate },
       },
-      include: { category: true },
+      include: { category: { include: { parent: true } } },
     });
 
     let totalIncome = BigInt(0);
     let totalExpense = BigInt(0);
-    const expenseByCategory: Record<
+    const expenseByExactCategory: Record<string, bigint> = {};
+    const expenseByParentBucket: Record<
       string,
       { name: string; amount: bigint; kind: string; color: string | null }
     > = {};
@@ -69,31 +70,44 @@ export class AnalyticsService {
         totalIncome += trx.amount;
       } else if (trx.type === "EXPENSE") {
         totalExpense += trx.amount;
-        const catId = trx.categoryId || "uncategorized";
-        const catName = trx.category?.name || "Lainnya";
-        const catColor = trx.category?.color || null;
-        if (!expenseByCategory[catId]) {
-          expenseByCategory[catId] = {
-            name: catName,
+        const exactCatId = trx.categoryId || "uncategorized";
+        expenseByExactCategory[exactCatId] =
+          (expenseByExactCategory[exactCatId] || BigInt(0)) + trx.amount;
+
+        // Roll up sub-category spending into its parent category for clean charts & parent budgets
+        const parentCat = (trx.category as any)?.parent || null;
+        const rootCatId = parentCat?.id || exactCatId;
+        const rootCatName = parentCat?.name || trx.category?.name || "Lainnya";
+        const rootCatColor = parentCat?.color || trx.category?.color || null;
+
+        if (!expenseByParentBucket[rootCatId]) {
+          expenseByParentBucket[rootCatId] = {
+            name: rootCatName,
             amount: BigInt(0),
             kind: "EXPENSE",
-            color: catColor,
+            color: rootCatColor,
           };
         }
-        expenseByCategory[catId].amount += trx.amount;
+        expenseByParentBucket[rootCatId].amount += trx.amount;
       }
     }
 
     // 2. Ambil target alokasi anggaran bulan ini
     const allocations = await db.allocation.findMany({
       where: { userId, targetMonth },
-      include: { category: true },
+      include: { category: { include: { parent: true } } },
     });
 
     let totalAllocated = BigInt(0);
     const categoryBreakdown = allocations.map((alloc) => {
       totalAllocated += alloc.amount;
-      const actualSpent = expenseByCategory[alloc.categoryId]?.amount || BigInt(0);
+      const isSubCategory = Boolean((alloc.category as any)?.parentId);
+      // Jika alokasi dipasang di kategori induk, hitung total induk + semua sub-kategorinya
+      const actualSpent = isSubCategory
+        ? expenseByExactCategory[alloc.categoryId] || BigInt(0)
+        : expenseByParentBucket[alloc.categoryId]?.amount ||
+          expenseByExactCategory[alloc.categoryId] ||
+          BigInt(0);
       const percentage =
         alloc.amount > BigInt(0) ? Number((actualSpent * BigInt(100)) / alloc.amount) : 0;
 
@@ -101,9 +115,10 @@ export class AnalyticsService {
       if (percentage > 95) status = "OVERBUDGET";
       else if (percentage >= 75) status = "WARNING";
 
+      const parentName = (alloc.category as any)?.parent?.name;
       return {
         categoryId: alloc.categoryId,
-        categoryName: alloc.category.name,
+        categoryName: parentName ? `${parentName} › ${alloc.category.name}` : alloc.category.name,
         budgetGroup: alloc.budgetGroup,
         allocatedAmount: alloc.amount,
         actualSpent,
@@ -112,8 +127,8 @@ export class AnalyticsService {
       };
     });
 
-    // 2b. Distribusi pengeluaran per kategori untuk Donut Chart (mencakup semua kategori terpakai)
-    const expenseDistribution = Object.entries(expenseByCategory)
+    // 2b. Distribusi pengeluaran per kategori induk untuk Donut Chart (rapi & tidak terpecah)
+    const expenseDistribution = Object.entries(expenseByParentBucket)
       .map(([categoryId, item], idx) => ({
         categoryId,
         categoryName: item.name,

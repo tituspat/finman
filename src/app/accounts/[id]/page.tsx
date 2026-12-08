@@ -92,6 +92,7 @@ export default async function AccountDetailPage({
     id: c.id,
     name: c.name,
     kind: c.kind,
+    parentId: c.parentId,
     icon: c.icon,
     color: c.color,
   }));
