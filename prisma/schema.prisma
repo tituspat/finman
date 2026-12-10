@@ -88,13 +88,16 @@ enum BudgetGroup {
 }
 
 model User {
-  id            String         @id @default(uuid()) @db.Uuid
-  name          String         @db.VarChar(100)
-  email         String         @unique @db.VarChar(255)
-  passwordHash  String?        @map("password_hash") @db.VarChar(255)
-  timezone      String         @default("Asia/Jakarta") @db.VarChar(50)
-  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+  id               String         @id @default(uuid()) @db.Uuid
+  name             String         @db.VarChar(100)
+  email            String         @unique @db.VarChar(255)
+  passwordHash     String?        @map("password_hash") @db.VarChar(255)
+  timezone         String         @default("Asia/Jakarta") @db.VarChar(50)
+  telegramBotToken String?        @map("telegram_bot_token") @db.VarChar(255)
+  telegramChatId   String?        @map("telegram_chat_id") @db.VarChar(100)
+  telegramEnabled  Boolean        @default(false) @map("telegram_enabled")
+  createdAt        DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.Timestamptz
 
   accounts      Account[]
   categories    Category[]

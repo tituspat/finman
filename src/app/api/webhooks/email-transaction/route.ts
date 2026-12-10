@@ -7,6 +7,7 @@ import {
 } from "@/lib/auth";
 import { EmailParserService, RawBankEmailInput } from "@/services/emailParserService";
 import { LedgerService } from "@/services/ledgerService";
+import { TelegramService } from "@/services/telegramService";
 import { formatIDR } from "@/lib/utils";
 
 /**
@@ -256,6 +257,23 @@ export async function POST(request: Request) {
           refType: "TRANSACTION",
           refId: createdTrx.id,
         },
+      });
+
+      // 8. Teruskan notifikasi real-time ke Telegram (jika aktif)
+      const latestAcc = await db.account.findUnique({
+        where: { id: matchedAccount.id },
+        select: { currentBalance: true },
+      });
+      await TelegramService.notifyTransaction({
+        userId,
+        type: parsed.type,
+        amount: parsed.amount,
+        accountName: matchedAccount.name,
+        categoryName: matchedCategory?.name || "Umum",
+        note: parsed.merchantOrTarget || finalNote,
+        sourceLabel: `Auto-Email ${parsed.bankName}`,
+        newAccountBalance: latestAcc?.currentBalance ?? null,
+        occurredAt: parsed.occurredAt,
       });
 
       processedResults.push({

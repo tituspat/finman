@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { LedgerService } from "@/services/ledgerService";
+import { TelegramService } from "@/services/telegramService";
 import { TransactionType } from "@prisma/client";
 import { startOfMonth, endOfMonth } from "date-fns";
 
@@ -192,6 +193,42 @@ export async function POST(request: Request) {
     revalidatePath("/transactions");
     revalidatePath("/debts");
     revalidatePath("/analytics");
+
+    // Kirim notifikasi struk transaksi ke Telegram jika aktif (kecuali mode silent)
+    if (!body.silent) {
+      const [srcAcc, dstAcc, cat] = await Promise.all([
+        db.account.findUnique({ where: { id: accountId }, select: { name: true, currentBalance: true } }),
+        toAccountId
+          ? db.account.findUnique({ where: { id: toAccountId }, select: { name: true } })
+          : Promise.resolve(null),
+        categoryId
+          ? db.category.findUnique({
+              where: { id: categoryId },
+              select: { name: true, parent: { select: { name: true } } },
+            })
+          : Promise.resolve(null),
+      ]);
+
+      if (srcAcc) {
+        const catDisplay = cat
+          ? cat.parent?.name
+            ? `${cat.parent.name} › ${cat.name}`
+            : cat.name
+          : null;
+        await TelegramService.notifyTransaction({
+          userId: user.id,
+          type: trx.type,
+          amount: trx.amount,
+          accountName: srcAcc.name,
+          toAccountName: dstAcc?.name || null,
+          categoryName: catDisplay,
+          note: trx.note,
+          sourceLabel: "FinMan App",
+          newAccountBalance: srcAcc.currentBalance,
+          occurredAt: trx.occurredAt,
+        });
+      }
+    }
 
     return NextResponse.json({
       success: true,

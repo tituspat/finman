@@ -43,7 +43,13 @@ try {
     CREATE INDEX IF NOT EXISTS "categories_user_id_parent_id_idx"
     ON "categories"("user_id", "parent_id");
   `);
-  console.log("[ensure-schema] Schema verified: categories.parent_id is ready.");
+  await prisma.$executeRawUnsafe(`
+    ALTER TABLE "users"
+    ADD COLUMN IF NOT EXISTS "telegram_bot_token" VARCHAR(255),
+    ADD COLUMN IF NOT EXISTS "telegram_chat_id" VARCHAR(100),
+    ADD COLUMN IF NOT EXISTS "telegram_enabled" BOOLEAN NOT NULL DEFAULT FALSE;
+  `);
+  console.log("[ensure-schema] Schema verified: categories.parent_id & users.telegram_* are ready.");
 } catch (err) {
   console.warn(
     "[ensure-schema] Skipped live DB check (database unreachable in current environment):",

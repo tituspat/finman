@@ -18,9 +18,11 @@ import {
   ArrowDownLeft,
   Zap,
   HelpCircle,
+  Send,
 } from "lucide-react";
 import { formatIDR } from "@/lib/utils";
 import CustomSelect from "@/components/ui/CustomSelect";
+import TelegramSyncCard from "@/components/automation/TelegramSyncCard";
 
 interface SampleEmailTemplate {
   id: string;
@@ -106,8 +108,8 @@ export default function EmailAutomationPage() {
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [copiedScript, setCopiedScript] = useState(false);
 
-  // Simulator State
-  const [activeTab, setActiveTab] = useState<"SIMULATOR" | "SETUP">("SIMULATOR");
+  // Tab State
+  const [activeTab, setActiveTab] = useState<"SIMULATOR" | "SETUP" | "TELEGRAM">("SIMULATOR");
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>("bca_qris");
   const [simFrom, setSimFrom] = useState(SAMPLE_TEMPLATES[0].from);
   const [simSubject, setSimSubject] = useState(SAMPLE_TEMPLATES[0].subject);
@@ -281,43 +283,58 @@ function syncBankEmailsToFinMan() {
           </Link>
           <div>
             <h1 className="text-lg font-extrabold text-white tracking-tight flex items-center gap-1.5">
-              Auto-Sync Email Bank
+              Auto-Sync Gmail & Telegram
               <Sparkles className="w-4 h-4 text-emerald-400" />
             </h1>
             <p className="text-[11px] text-zinc-400">
-              Catat transaksi otomatis dari email notifikasi BCA, Mandiri, BRI, Jago, dll.
+              Catat otomatis dari email bank & kirim notifikasi real-time ke Telegram.
             </p>
           </div>
         </div>
       </div>
 
       {/* Mode Switch Tabs */}
-      <div className="grid grid-cols-2 gap-1.5 p-1 bg-zinc-900 border border-zinc-800 rounded-2xl">
+      <div className="grid grid-cols-3 gap-1.5 p-1 bg-zinc-900 border border-zinc-800 rounded-2xl">
         <button
           type="button"
           onClick={() => setActiveTab("SIMULATOR")}
-          className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+          className={`py-2.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all ${
             activeTab === "SIMULATOR"
               ? "bg-emerald-500 text-black shadow-md"
               : "text-zinc-400 hover:text-white"
           }`}
         >
           <Zap className="w-3.5 h-3.5" />
-          <span>Simulator & Uji Coba</span>
+          <span>Simulator</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab("SETUP")}
-          className={`py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+          className={`py-2.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all ${
             activeTab === "SETUP"
               ? "bg-emerald-500 text-black shadow-md"
               : "text-zinc-400 hover:text-white"
           }`}
         >
           <Code2 className="w-3.5 h-3.5" />
-          <span>Pasang di Gmail (Gratis)</span>
+          <span>Gmail Sync</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("TELEGRAM")}
+          className={`py-2.5 px-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all ${
+            activeTab === "TELEGRAM"
+              ? "bg-sky-500 text-black shadow-md"
+              : "text-zinc-400 hover:text-white"
+          }`}
+        >
+          <Send className="w-3.5 h-3.5" />
+          <span>Telegram</span>
         </button>
       </div>
+
+      {/* TAB 3: TELEGRAM NOTIFICATIONS */}
+      {activeTab === "TELEGRAM" && <TelegramSyncCard />}
 
       {/* TAB 1: LIVE SIMULATOR */}
       {activeTab === "SIMULATOR" && (

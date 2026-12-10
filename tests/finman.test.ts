@@ -27,6 +27,11 @@ import {
   formatCategoryDisplayName,
   RECOMMENDED_CATEGORY_TREE,
 } from "../src/lib/categories";
+import {
+  escapeTelegramHtml,
+  maskTelegramToken,
+  formatTransactionTelegramMessage,
+} from "../src/services/telegramService";
 
 describe("1. Utilities & Formatting (src/lib/utils.ts)", () => {
   test("formatIDR memformat angka positif, negatif, nol, BigInt, dan string", () => {
@@ -740,5 +745,49 @@ describe("7. Category & Sub-Category Hierarchy (src/lib/categories.ts)", () => {
     );
     assert.equal(formatCategoryDisplayName({ name: "Kesehatan", parent: null }), "Kesehatan");
     assert.ok(RECOMMENDED_CATEGORY_TREE.some((c) => c.name === "Pacar / Pasangan" && c.children.length >= 3));
+  });
+});
+
+// ============================================================================
+// 8. Telegram Notification Formatter & Escaping (src/services/telegramService.ts)
+// ============================================================================
+describe("8. Telegram Notification Formatter (src/services/telegramService.ts)", () => {
+  test("escapeTelegramHtml mengamankan karakter HTML &, <, > agar tidak error di Bot API", () => {
+    assert.equal(escapeTelegramHtml("Kopi & Roti <Promo>"), "Kopi &amp; Roti &lt;Promo&gt;");
+  });
+
+  test("maskTelegramToken menyembunyikan bagian tengah token bot", () => {
+    assert.equal(maskTelegramToken("7421098765:AAHabcdefghijk1234"), "742109••••••1234");
+    assert.equal(maskTelegramToken(null), null);
+  });
+
+  test("formatTransactionTelegramMessage memformat struk pengeluaran & pemasukan dengan rapi", () => {
+    const expMsg = formatTransactionTelegramMessage({
+      userId: "u1",
+      type: "EXPENSE",
+      amount: BigInt(48500),
+      accountName: "BCA",
+      categoryName: "Makan & Minum › Kopi & Jajan",
+      note: "Kopi & Donat",
+      sourceLabel: "Auto-Email BCA",
+      newAccountBalance: BigInt(1991217),
+    });
+    assert.ok(expMsg.includes("Pengeluaran Tercatat"));
+    assert.ok(expMsg.includes("-Rp"));
+    assert.ok(expMsg.includes("48.500"));
+    assert.ok(expMsg.includes("Kopi &amp; Donat"));
+    assert.ok(expMsg.includes("Saldo BCA"));
+
+    const incMsg = formatTransactionTelegramMessage({
+      userId: "u1",
+      type: "INCOME",
+      amount: BigInt(7939750),
+      accountName: "MANDIRI",
+      categoryName: "Gaji Bulanan",
+      sourceLabel: "Pendapatan Rutin Otomatis",
+    });
+    assert.ok(incMsg.includes("Pemasukan Tercatat"));
+    assert.ok(incMsg.includes("+Rp"));
+    assert.ok(incMsg.includes("7.939.750"));
   });
 });

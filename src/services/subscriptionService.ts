@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { calculateNextOccurrence } from "@/lib/recurrence";
 import { LedgerService } from "./ledgerService";
+import { TelegramService } from "./telegramService";
 import { format } from "date-fns";
 
 /**
@@ -109,6 +110,23 @@ export class SubscriptionService {
             },
           });
 
+          // 4b. Kirim notifikasi ke Telegram (jika aktif)
+          const updatedAcc = await db.account.findUnique({
+            where: { id: sub.accountId },
+            select: { currentBalance: true },
+          });
+          await TelegramService.notifyTransaction({
+            userId: sub.userId,
+            type: trxType,
+            amount: sub.amount,
+            accountName: sub.account.name,
+            categoryName: sub.category?.name || null,
+            note: `Jadwal Rutin: ${sub.name}`,
+            sourceLabel: isIncome ? "Pendapatan Rutin Otomatis" : "Langganan Otomatis",
+            newAccountBalance: updatedAcc?.currentBalance ?? null,
+            occurredAt: scheduledDate,
+          });
+
           results.posted++;
         } else {
           // Mode CONFIRM: Buat record PENDING_CONFIRMATION dan kirim notifikasi
@@ -129,18 +147,23 @@ export class SubscriptionService {
             },
           });
 
+          const confirmTitle = isIncome ? "Konfirmasi Pendapatan Rutin" : "Konfirmasi Langganan";
+          const confirmBody = isIncome
+            ? `Pemasukan ${sub.name} sebesar Rp ${sub.amount.toLocaleString("id-ID")} ke ${sub.account.name} menunggu konfirmasi Anda.`
+            : `Pembayaran ${sub.name} sebesar Rp ${sub.amount.toLocaleString("id-ID")} menunggu konfirmasi Anda.`;
+
           await db.notification.create({
             data: {
               userId: sub.userId,
               type: "SUBSCRIPTION_CONFIRMATION_REQUIRED",
-              title: isIncome ? "Konfirmasi Pendapatan Rutin" : "Konfirmasi Langganan",
-              body: isIncome
-                ? `Pemasukan ${sub.name} sebesar Rp ${sub.amount.toLocaleString("id-ID")} ke ${sub.account.name} menunggu konfirmasi Anda.`
-                : `Pembayaran ${sub.name} sebesar Rp ${sub.amount.toLocaleString("id-ID")} menunggu konfirmasi Anda.`,
+              title: confirmTitle,
+              body: confirmBody,
               refType: "SUBSCRIPTION",
               refId: sub.id,
             },
           });
+
+          await TelegramService.notifyGeneric(sub.userId, confirmTitle, confirmBody, "⏳");
         }
 
         // 5. Majukan next_run_date

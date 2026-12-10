@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { LedgerService } from "@/services/ledgerService";
+import { TelegramService } from "@/services/telegramService";
 
 export async function POST(
   request: Request,
@@ -56,6 +57,21 @@ export async function POST(
         },
       });
     }
+
+    const latestAcc = await db.account.findUnique({
+      where: { id: sub.accountId },
+      select: { currentBalance: true },
+    });
+    await TelegramService.notifyTransaction({
+      userId: user.id,
+      type: isIncome ? "INCOME" : "EXPENSE",
+      amount: sub.amount,
+      accountName: sub.account.name,
+      categoryName: sub.category?.name || null,
+      note: sub.name,
+      sourceLabel: isIncome ? "Konfirmasi Pendapatan Rutin" : "Konfirmasi Langganan",
+      newAccountBalance: latestAcc?.currentBalance ?? null,
+    });
 
     return NextResponse.json({
       success: true,
