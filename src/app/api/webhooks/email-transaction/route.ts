@@ -22,7 +22,8 @@ export async function GET(request: Request) {
 
     const webhookKey = generateUserWebhookKey(user.id);
     const url = new URL(request.url);
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || `${url.protocol}//${url.host}`;
+    const rawBase = (process.env.NEXT_PUBLIC_APP_URL || `${url.protocol}//${url.host}`).trim();
+    const baseUrl = /^https?:\/\//i.test(rawBase) ? rawBase : `https://${rawBase}`;
     const webhookEndpoint = `${baseUrl.replace(/\/$/, "")}/api/webhooks/email-transaction`;
 
     const accounts = await db.account.findMany({

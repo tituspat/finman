@@ -204,12 +204,12 @@ export default function EmailAutomationPage() {
  *    SeaBank, atau E-Wallet, saldo FinMan Anda akan terpotong/bertambah otomatis!
  */
 
-const FINMAN_WEBHOOK_URL = "${webhookEndpoint || "https://domain-finman-anda.vercel.app/api/webhooks/email-transaction"}";
+const FINMAN_WEBHOOK_URL = "${webhookEndpoint ? (/^https?:\/\//i.test(webhookEndpoint) ? webhookEndpoint : `https://${webhookEndpoint}`) : "https://use-finly.vercel.app/api/webhooks/email-transaction"}";
 const FINMAN_WEBHOOK_KEY = "${webhookKey || "ISI_WEBHOOK_KEY_ANDA"}";
 
 function syncBankEmailsToFinMan() {
-  // Query email dari bank resmi Indonesia dalam 2 hari terakhir
-  const query = 'newer_than:2d (from:bca.co.id OR from:bankmandiri.co.id OR from:bri.co.id OR from:bni.co.id OR from:jago.com OR from:seabank.co.id OR from:blubybcadigital.id OR from:gopay.co.id OR subject:"Bukti Transaksi" OR subject:"Notifikasi Transaksi")';
+  // Query email dari bank & e-wallet resmi Indonesia dalam 2 hari terakhir
+  const query = 'newer_than:2d (from:bca.co.id OR from:bankmandiri.co.id OR from:bri.co.id OR from:bni.co.id OR from:jago.com OR from:seabank.co.id OR from:blubybcadigital.id OR from:gopay.co.id OR from:shopee.co.id OR from:shopeepay.co.id OR from:linkaja.id OR subject:"Bukti Transaksi" OR subject:"Notifikasi Transaksi" OR subject:"Transaksi Berhasil" OR subject:"Pembayaran Berhasil")';
   
   const threads = GmailApp.search(query, 0, 15);
   const props = PropertiesService.getUserProperties();

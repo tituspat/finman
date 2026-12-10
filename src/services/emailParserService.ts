@@ -66,8 +66,14 @@ export class EmailParserService {
     if (combined.includes("gopay") || combined.includes("gojek")) {
       return "GoPay";
     }
+    if (combined.includes("spaylater") || combined.includes("shopeepaylater") || combined.includes("shopee paylater")) {
+      return "ShopeePayLater";
+    }
     if (combined.includes("shopeepay") || combined.includes("shopee")) {
       return "ShopeePay";
+    }
+    if (combined.includes("linkaja") || combined.includes("link aja")) {
+      return "Link Aja";
     }
     if (combined.includes("ovo")) {
       return "OVO";
